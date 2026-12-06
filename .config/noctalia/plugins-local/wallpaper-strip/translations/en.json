@@ -1,0 +1,12 @@
+{
+  "settings": {
+    "card_height": {
+      "label": "Card height",
+      "description": "Height of the wallpaper cards in pixels; width and slant follow from it."
+    },
+    "close_on_click": {
+      "label": "Close after click",
+      "description": "Close the strip after a card is clicked and its wallpaper applied."
+    }
+  }
+}

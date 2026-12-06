@@ -1,3 +1,6 @@
+-- ricelin — пресет из исходного конфига (Ricelin_animations.lua), сохранён как есть.
+-- Внимание: он меняет и анимацию слоёв (popin 90%), но animations.lua потом возвращает слоям Noctalia прежние значения.
+
 hl.config({
     animations = {
         enabled = true,

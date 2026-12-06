@@ -1,0 +1,35 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: dotfiles <dotfiles@localhost>
+Date: Sat, 5 Dec 2026 19:20:47 +0300
+Subject: [PATCH] capture: no hint text in the middle of the screen
+
+---
+ crates/prism-ui/src/capture.rs | 8 +++-----
+ 1 file changed, 3 insertions(+), 5 deletions(-)
+
+diff --git a/crates/prism-ui/src/capture.rs b/crates/prism-ui/src/capture.rs
+index 6560dca..378c313 100644
+--- a/crates/prism-ui/src/capture.rs
++++ b/crates/prism-ui/src/capture.rs
+@@ -468,7 +468,7 @@ impl State {
+             Kind::Window => self.paint_windows(cr, w, h),
+             Kind::Screen => {
+                 cb::stroke_rounded_rect(cr, 2.0, 2.0, w - 4.0, h - 4.0, 0.0, (1.0, 1.0, 1.0, 0.8), 3.0);
+-                hint(cr, w, h * 0.42, "Click or press Enter or Space to capture this screen");
++                // dotfiles: no hint text over the screen.
+             }
+         }
+         self.paint_bar(cr, w, h);
+@@ -478,10 +478,8 @@ impl State {
+     }
+ 
+     unsafe fn paint_region(&mut self, cr: *mut Cairo, w: f64, h: f64) {
+-        let Some(r) = self.sel else {
+-            hint(cr, w, h * 0.42, "Drag to select an area · Enter, Space or a click on Screen takes everything · Esc cancels");
+-            return;
+-        };
++        // dotfiles: no hint text over the screen.
++        let Some(r) = self.sel else { return };
+         cb::stroke_rounded_rect(cr, r.x - 0.5, r.y - 0.5, r.w + 1.0, r.h + 1.0, 0.0, WHITE, 1.5);
+         if self.drag == Drag::None || matches!(self.drag, Drag::Move(..) | Drag::Resize(..)) {
+             for (hx, hy) in handles(r) {

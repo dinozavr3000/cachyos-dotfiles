@@ -1,0 +1,23 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: dotfiles <dotfiles@localhost>
+Date: Sat, 5 Dec 2026 19:20:47 +0300
+Subject: [PATCH] bar: larger clock
+
+---
+ crates/prism-ui/src/desktop/bar.rs | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/crates/prism-ui/src/desktop/bar.rs b/crates/prism-ui/src/desktop/bar.rs
+index d80803e..0ce4ac9 100644
+--- a/crates/prism-ui/src/desktop/bar.rs
++++ b/crates/prism-ui/src/desktop/bar.rs
+@@ -206,7 +206,8 @@ fn clock_px(kind: Kind) -> f64 {
+     match kind {
+         Kind::Halftone => 15.0,
+         Kind::Terminal => 13.0,
+-        _ => 14.0,
++        // dotfiles: a slightly larger clock.
++        _ => 16.0,
+     }
+ }
+ 

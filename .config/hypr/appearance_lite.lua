@@ -1,3 +1,6 @@
+-- Облегчённый вид без блюра и анимаций (сейчас не подключён в hyprland.lua).
+-- Чтобы включить: заменить require("appearance") и require("animations") на require("appearance_lite").
+
 hl.config({
     general = {
         gaps_in = 2,

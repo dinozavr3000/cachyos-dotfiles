@@ -5,9 +5,21 @@ colorize_icons = true
 enable_overdrive = true
 
 [bar.default]
-capsule = true
-end = [ "media", "tray", "notifications", "volume", "session" ]
-margin_edge = 4
+background_opacity = 0.3999999910593033
+capsule = false
+center = [ "clock" ]
+compositor_blur = true
+concave_edge_corners = false
+end = [ "tray", "volume", "keyboard_layout" ]
+margin_edge = 6
+margin_ends = 6
+radius = 8
+radius_bottom_left = 8
+radius_bottom_right = 8
+radius_top_left = 8
+radius_top_right = 8
+shadow = false
+start = [ "workspaces" ]
 
 [control_center]
 hidden_tabs = [ "monitor", "power", "bluetooth" ]
@@ -16,7 +28,7 @@ width = 900
 
 [desktop_widgets]
 schema_version = 2
-widget_order = [ "desktop-widget-0000000000000001", "desktop-widget-0000000000000002" ]
+widget_order = [ "desktop-widget-0000000000000004", "desktop-widget-0000000000000001", "desktop-widget-0000000000000002" ]
 
     [desktop_widgets.grid]
     cell_size = 16
@@ -24,21 +36,27 @@ widget_order = [ "desktop-widget-0000000000000001", "desktop-widget-000000000000
     visible = true
 
     [desktop_widgets.widget.desktop-widget-0000000000000001]
-    box_height = 256.0
-    box_width = 592.0
-    cx = 1280.0
-    cy = 224.0
+    box_height = 448.0
+    box_width = 416.0
+    cx = 624.0
+    cy = 448.0
     output = "DP-2"
     placement_height = 1440.0
     placement_width = 2560.0
     rotation = 0.0
-    type = "clock"
+    type = "alex/stacked-clock:desktop"
 
         [desktop_widgets.widget.desktop-widget-0000000000000001.settings]
         background = false
-        clock_style = "digital"
-        color = "on_surface"
-        shadow = false
+        background_color = "surface"
+        background_opacity = 0.8
+        background_padding = 10
+        background_radius = 12
+        day_color_end = "tertiary"
+        height = 240
+        hour_color = "on_surface"
+        minute_color = "primary"
+        shadow = 0
 
     [desktop_widgets.widget.desktop-widget-0000000000000002]
     box_height = 208.0
@@ -55,12 +73,44 @@ widget_order = [ "desktop-widget-0000000000000001", "desktop-widget-000000000000
         background = false
         bands = 64
         centered = false
-        color_1 = "on_surface"
-        color_2 = "on_surface"
+        color_1 = "primary"
+        color_2 = "secondary"
         mirrored = true
         reversed = false
         show_wave = false
-        show_when_idle = true
+        show_when_idle = false
+
+    [desktop_widgets.widget.desktop-widget-0000000000000004]
+    box_height = 528.0
+    box_width = 544.0
+    cx = 2192.0
+    cy = 528.0
+    output = "DP-2"
+    placement_height = 1440.0
+    placement_width = 2560.0
+    rotation = 0.0
+    type = "alex/media-lyrics:desktop"
+
+        [desktop_widgets.widget.desktop-widget-0000000000000004.settings]
+        active_color = "on_error_container"
+        background = true
+        background_color = "primary_container"
+        background_opacity = 0.3
+        background_padding = 19
+        background_radius = 14
+        color = "secondary"
+        cover_bleed = true
+        font_family = "Inter"
+        font_size = 36
+        hide_when_idle = true
+        hide_when_no_media = true
+        lines = 3
+        shadow = false
+        show_artist = true
+        show_cover = true
+        ui_scale = 160
+        width = 760
+        word_sweep = true
 
 [dock]
 colorize_icons = true
@@ -69,9 +119,9 @@ colorize_icons = true
 address = "Moscow"
 
 [lockscreen_widgets]
-enabled = false
+enabled = true
 schema_version = 2
-widget_order = [ "lockscreen-login-box@DP-2" ]
+widget_order = [ "lockscreen-widget-0000000000000001", "lockscreen-login-box@DP-2" ]
 
     [lockscreen_widgets.grid]
     cell_size = 16
@@ -79,10 +129,10 @@ widget_order = [ "lockscreen-login-box@DP-2" ]
     visible = true
 
     [lockscreen_widgets.widget."lockscreen-login-box@DP-2"]
-    box_height = 196.0
-    box_width = 810.0
+    box_height = 128.0
+    box_width = 560.0
     cx = 1280.0
-    cy = 1258.0
+    cy = 1180.0
     output = "DP-2"
     placement_height = 1440.0
     placement_width = 2560.0
@@ -90,27 +140,71 @@ widget_order = [ "lockscreen-login-box@DP-2" ]
     type = "login_box"
 
         [lockscreen_widgets.widget."lockscreen-login-box@DP-2".settings]
-        background_color = "surface_container"
-        background_opacity = 0.88
-        background_radius = 12.0
-        center_password_text = false
-        input_opacity = 1.0
-        input_radius = 6.0
+        background_color = "surface"
+        background_opacity = 0.3
+        background_radius = 14.0
+        center_password_text = true
+        input_opacity = 0.6
+        input_radius = 10.0
         layout = "regular"
         show_caps_lock = true
         show_keyboard_layout = true
-        show_login_button = true
-        show_media = true
-        show_password_reveal = true
+        show_login_button = false
+        show_media = false
+        show_media_controls = false
+        show_password_reveal = false
         show_session_buttons = true
-        show_unlock_hint = true
-        show_weather = true
+        show_unlock_hint = false
+        show_weather = false
+
+    [lockscreen_widgets.widget.lockscreen-widget-0000000000000001]
+    box_height = 0.0
+    box_width = 0.0
+    cx = 1280.0
+    cy = 560.0
+    output = "DP-2"
+    placement_height = 1440.0
+    placement_width = 2560.0
+    rotation = 0.0
+    type = "alex/stacked-clock:desktop"
+
+        [lockscreen_widgets.widget.lockscreen-widget-0000000000000001.settings]
+        background = false
+        height = 320
+        shadow = 0
+        show_date = true
 
 [notification]
 colorize_icons = true
 
+[osd]
+offset_y = 4
+position = "top_center"
+scale = 1.0
+
+    [osd.kinds]
+    keyboard_layout = true
+
 [plugins]
-enabled = [ "0rgl/ask-claude" ]
+enabled = [ "0rgl/ask-claude", "alex/media-lyrics", "alex/wallpaper-strip", "alex/stacked-clock", "noctalia/screen_recorder" ]
+
+    [[plugins.source]]
+    enabled = true
+    kind = "git"
+    location = "https://github.com/noctalia-dev/official-plugins"
+    name = "official"
+
+    [[plugins.source]]
+    enabled = true
+    kind = "git"
+    location = "https://github.com/noctalia-dev/community-plugins"
+    name = "community"
+
+    [[plugins.source]]
+    enabled = true
+    kind = "path"
+    location = "~/.config/noctalia/plugins-local"
+    name = "local"
 
 [shell]
 font_family = "DejaVu Sans Condensed"
@@ -123,13 +217,35 @@ screen_time_colorize_icons = true
     colorize_icons = true
     compact = true
     layout = "simple"
+    search_position = "top"
     show_icons = false
+    show_session_button = false
+    show_settings_button = false
+    width = 640
+
+        [shell.launcher.providers.calculator]
+        global = false
 
     [shell.panel]
     control_center_placement = "floating"
+    shadow = false
+    transparency_mode = "glass"
 
     [shell.screenshot]
+    annotate = false
+    confirm_region = false
+    copy_to_clipboard = true
     directory = "/home/alex/Pictures/Screenshots"
+    show_region_dimensions = true
+    show_region_hint = false
+
+    [shell.session]
+    actions = [
+        { action = "lock", shortcut = "1" },
+        { action = "reboot", shortcut = "2" },
+        { action = "shutdown", shortcut = "3", variant = "destructive" }
+    ]
+    grid = false
 
     [shell.shadow]
     alpha = 0.0
@@ -140,8 +256,8 @@ screen_time_colorize_icons = true
 [theme]
 builtin = "Tokyo-Night"
 community_palette = "Catppuccin Mocha Maroon"
-mode = "dark"
-source = "community"
+custom_palette = "pastel"
+source = "custom"
 wallpaper_scheme = "m3-content"
 
     [theme.templates]
@@ -151,16 +267,24 @@ wallpaper_scheme = "m3-content"
 directory = "/home/alex/Pictures/Wallpapers"
 
     [wallpaper.default]
-    path = "/home/alex/Pictures/Wallpapers/train.jpg"
+    path = "/home/alex/Pictures/Wallpapers/chicken.jpg"
 
     [wallpaper.last]
-    path = "/home/alex/Pictures/Wallpapers/train.jpg"
+    path = "/home/alex/Pictures/Wallpapers/chicken.jpg"
 
     [wallpaper.monitors.DP-2]
-    path = "/home/alex/Pictures/Wallpapers/train.jpg"
+    path = "/home/alex/Pictures/Wallpapers/chicken.jpg"
 
 [widget.active_window]
 colorize_icons = true
+
+[widget.clock]
+font_scale = 1.25
+format = "{:%H:%M}"
+type = "clock"
+
+[widget.keyboard_layout]
+hide_when_single_layout = false
 
 [widget.taskbar]
 colorize_icons = true

@@ -1,0 +1,67 @@
+# Часы на рабочий стол в стиле Prism «Stacked»: часы жирными цифрами, под ними минуты контуром,
+# сбоку день недели рукописным шрифтом. Рисуются в PNG скриптом render.py (pycairo + Pango),
+# с мягкой тенью — чтобы не сливались со светлыми обоями. Цвета — из палитры Noctalia.
+id = "alex/stacked-clock"
+name = "Stacked Clock"
+version = "1.0.0"
+plugin_api = 31
+author = "alex"
+license = "MIT"
+icon = "clock"
+description = "Prism-style stacked clock: bold hour, outlined minute, script weekday."
+tags = ["desktop", "clock"]
+dependencies = ["python3"]
+
+[[desktop_widget]]
+id = "desktop"
+entry = "desktop.luau"
+
+  # Высота цифр (двух строк вместе) в пикселях
+  [[desktop_widget.setting]]
+  key = "height"
+  label_key = "settings.height"
+  type = "int"
+    default = 240
+  min = 60
+  max = 1000
+
+  # Плотность тени под часами, %
+  [[desktop_widget.setting]]
+  key = "shadow"
+  label_key = "settings.shadow"
+  type = "int"
+    default = 0
+  min = 0
+  max = 100
+
+  # Роли палитры (или #hex): часы, минуты и начало градиента дня, конец градиента дня
+  [[desktop_widget.setting]]
+  key = "hour_color"
+  label_key = "settings.hour_color"
+  type = "color"
+    default = "on_surface"
+
+  [[desktop_widget.setting]]
+  key = "minute_color"
+  label_key = "settings.minute_color"
+  type = "color"
+    default = "primary"
+
+  [[desktop_widget.setting]]
+  key = "day_color_end"
+  label_key = "settings.day_color_end"
+  type = "color"
+    default = "tertiary"
+
+  # Дата под часами («December 6») — включена на экране блокировки
+  [[desktop_widget.setting]]
+  key = "show_date"
+  label_key = "settings.show_date"
+  type = "bool"
+  default = false
+
+  [[desktop_widget.setting]]
+  key = "date_color"
+  label_key = "settings.date_color"
+  type = "color"
+  default = "on_surface_variant"

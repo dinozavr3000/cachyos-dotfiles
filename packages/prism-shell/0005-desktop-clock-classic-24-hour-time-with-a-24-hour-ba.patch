@@ -1,0 +1,47 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: dotfiles <dotfiles@localhost>
+Date: Sat, 5 Dec 2026 18:19:13 +0300
+Subject: [PATCH 1/2] desktop clock (classic): 24-hour time with a 24-hour bar
+ clock
+
+---
+ crates/prism-ui/src/desktop/clock_faces.rs | 5 +++++
+ crates/prism-ui/src/desktop/widgets.rs     | 9 +++++++--
+ 2 files changed, 12 insertions(+), 2 deletions(-)
+
+diff --git a/crates/prism-ui/src/desktop/clock_faces.rs b/crates/prism-ui/src/desktop/clock_faces.rs
+index da4e6b9..6c3f2db 100644
+--- a/crates/prism-ui/src/desktop/clock_faces.rs
++++ b/crates/prism-ui/src/desktop/clock_faces.rs
+@@ -81,6 +81,11 @@ pub fn set_clock_format(fmt: &str) {
+     H24.store(!(fmt.contains("%I") || fmt.contains("%l") || fmt.contains("%r")), Ordering::Relaxed);
+ }
+ 
++/// dotfiles: whether the faces show 24-hour time (the bar's clock format decides).
++pub fn is_24h() -> bool {
++    H24.load(Ordering::Relaxed)
++}
++
+ /// The hour as two digits, 24- or 12-hour.
+ fn hour_digits(now: &LocalTime) -> String {
+     let h = if H24.load(Ordering::Relaxed) {
+diff --git a/crates/prism-ui/src/desktop/widgets.rs b/crates/prism-ui/src/desktop/widgets.rs
+index 38ec9fd..3dae6e0 100644
+--- a/crates/prism-ui/src/desktop/widgets.rs
++++ b/crates/prism-ui/src/desktop/widgets.rs
+@@ -139,8 +139,13 @@ fn draw_classic_clock(cr: *mut Cairo, w: f64, h: f64, p: &WidgetPosition, look:
+     let date_h = if p.hide_date { 0.0 } else { (ch * 0.18).clamp(16.0, 36.0).round() };
+     let time_h = if p.hide_date { ch } else { (ch - date_h - spacing).max(1.0) };
+ 
+-    let hour = if now.hour.is_multiple_of(12) { 12 } else { now.hour % 12 };
+-    let time = format!("{}:{:02}", hour, now.minute);
++    // dotfiles: 24-hour time like the other faces, following the bar's clock format.
++    let time = if super::clock_faces::is_24h() {
++        format!("{:02}:{:02}", now.hour, now.minute)
++    } else {
++        let hour = if now.hour.is_multiple_of(12) { 12 } else { now.hour % 12 };
++        format!("{}:{:02}", hour, now.minute)
++    };
+     let base_px = (cw * 0.6).min(ch * if p.hide_date { 0.95 } else { 0.8 }).max(24.0);
+     let st = TextStyle { family: &family, px: base_px, bold: true, color: look.fg };
+     let px = fit_px(cr, &time, &st, cw, time_h, 18.0);

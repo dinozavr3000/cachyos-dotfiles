@@ -1,0 +1,43 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: dotfiles <dotfiles@localhost>
+Date: Sat, 5 Dec 2026 18:45:44 +0300
+Subject: [PATCH] capture: take a region screenshot when the drag ends
+
+---
+ crates/prism-ui/src/capture.rs | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/crates/prism-ui/src/capture.rs b/crates/prism-ui/src/capture.rs
+index af81672..6560dca 100644
+--- a/crates/prism-ui/src/capture.rs
++++ b/crates/prism-ui/src/capture.rs
+@@ -3,7 +3,7 @@
+ //! frozen frame of the output it lands on. Modes:
+ //!
+ //! * Region: drag a rectangle; move it by dragging inside, resize by its handles; Enter, Space,
+-//!   the Capture button or a double click takes it.
++//!   the Capture button or a double click takes it. dotfiles: screenshots are taken on release.
+ //! * Window: a list of open windows (ext-foreign-toplevel-list) with search; picking one
+ //!   captures that window's own buffer (also when covered).
+ //! * Screen: click, Enter or Space takes the whole output.
+@@ -738,13 +738,20 @@ impl State {
+     }
+ 
+     fn release(&mut self) {
++        let mut drawn = false;
+         if let Drag::New(..) = self.drag {
+             if self.sel.is_some_and(|r| r.w < 3.0 || r.h < 3.0) {
+                 self.sel = None;
+             }
++            drawn = self.sel.is_some();
+         }
+         self.drag = Drag::None;
+         self.dirty = true;
++        // dotfiles: a screenshot is taken as soon as the new area is let go (no Enter or
++        // Capture button); recording still waits to be started.
++        if drawn && self.kind == Kind::Region && !self.record {
++            self.confirm();
++        }
+     }
+ 
+     fn key(&mut self, sym: u32, utf8: String) {

@@ -1,0 +1,130 @@
+{
+  "setup_done": true,
+  "window_radius": 14,
+  "background_opacity": 0.5,
+  "blur_enabled": true,
+  "widget_blur": true,
+  "shadows_enabled": false,
+  "global_font": "DejaVu Sans Condensed",
+  "matugen_mode": "dark",
+  "dim_enabled": true,
+  "dim_opacity": 0.3,
+  "launcher_theme": "classic",
+  "quick_answers": false,
+  "power_theme": "glide",
+  "power_lock": true,
+  "power_logout": false,
+  "power_suspend": false,
+  "power_sleep": false,
+  "power_hibernate": false,
+  "power_reboot": true,
+  "power_shutdown": true,
+  "lockscreen_theme": "classic",
+  "lockscreen_alignment": "right",
+  "show_lockscreen_session_controls": true,
+  "wallpaper_daemon": "prism",
+  "wallpaper_still_daemon": "prism",
+  "wallpaper_dir": "~/Pictures/Wallpapers",
+  "wallpaper_filters_enabled": false,
+  "wallpaper_transition": "fade",
+  "capture_screenshot_dir": "~/Pictures/Screenshots",
+  "capture_copy_to_clipboard": true,
+  "capture_last_mode": "region",
+  "notification_popup_position": "top-right",
+  "notification_center_position": "right",
+  "nc_tiles": [
+    "network",
+    "notifications"
+  ],
+  "updates_tray": false,
+  "drives_tray": false,
+  "window_switcher": true,
+  "widget_tray_visible": false,
+  "widget_calendar_visible": false,
+  "widget_clock_visible": true,
+  "widget_media_visible": true,
+  "bar": {
+    "enabled": true,
+    "position": "top",
+    "style": "classic",
+    "layout": "floating",
+    "thickness": 36,
+    "gap": 6,
+    "radius": 8,
+    "opacity": 0.25,
+    "reserve_space": true,
+    "autohide": false,
+    "left": [
+      "workspaces"
+    ],
+    "center": [
+      "clock"
+    ],
+    "right": [
+      "tray",
+      "volume",
+      "keyboard"
+    ],
+    "workspace_style": "numbers",
+    "workspace_hide_empty": false,
+    "clock_format": "%H:%M",
+    "clock_date": false,
+    "notifications": "off"
+  },
+  "dock": {
+    "enabled": false
+  },
+  "desktop_layout": {
+    "clock": {
+      "x": 1040,
+      "y": 110,
+      "w": 480,
+      "h": 220,
+      "visible": true,
+      "transparent_bg": true,
+      "blur": false
+    },
+    "mpris": {
+      "x": 970,
+      "y": 800,
+      "w": 620,
+      "h": 400,
+      "visible": true,
+      "transparent_bg": false,
+      "blur": true,
+      "style": "karaoke"
+    },
+    "calendar": {
+      "x": -390,
+      "y": -350,
+      "w": 360,
+      "h": 320,
+      "visible": false
+    },
+    "tray": {
+      "x": -80,
+      "y": 210,
+      "w": 50,
+      "h": 50,
+      "visible": false
+    },
+    "shortcuts": {
+      "x": -270,
+      "y": 270,
+      "w": 240,
+      "h": 64,
+      "visible": false
+    },
+    "analogclock": {
+      "x": 30,
+      "y": 30,
+      "w": 200,
+      "h": 200,
+      "visible": false
+    }
+  },
+  "search_enable_files": false,
+  "search_enable_folders": false,
+  "lyrics_enabled": true,
+  "lyrics_online": true
+}

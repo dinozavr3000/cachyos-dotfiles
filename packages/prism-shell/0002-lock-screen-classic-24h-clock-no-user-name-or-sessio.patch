@@ -1,0 +1,88 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: dotfiles <dotfiles@localhost>
+Date: Sat, 5 Dec 2026 17:52:25 +0300
+Subject: [PATCH 2/4] lock screen (classic): 24h clock, no user name or session
+
+---
+ crates/prism-lock/src/main.rs | 40 ++++++++++++++++++++++-------------
+ 1 file changed, 25 insertions(+), 15 deletions(-)
+
+diff --git a/crates/prism-lock/src/main.rs b/crates/prism-lock/src/main.rs
+index d509390..10d36c8 100644
+--- a/crates/prism-lock/src/main.rs
++++ b/crates/prism-lock/src/main.rs
+@@ -907,8 +907,8 @@ impl App {
+ 
+         // Clock and date.
+         let now = local_now();
+-        let hour = if now.0 % 12 == 0 { 12 } else { now.0 % 12 };
+-        let clock = format!("{:02}:{:02}", hour, now.1);
++        // dotfiles: 24-hour clock.
++        let clock = format!("{:02}:{:02}", now.0, now.1);
+         let cf = l.f("Black", px(160.0));
+         let (cw, ch) = text_size(cr, &clock, &cf);
+         let mut y = px(120.0);
+@@ -934,8 +934,12 @@ impl App {
+             (Mode::Greeter, true) => "WHO GOES THERE",
+             _ => "CURRENT OPERATIVE",
+         };
++        // dotfiles: the lock screen shows no user name, only the clock, date and password field.
++        let show_user = self.mode == Mode::Greeter;
+         let lw = spaced_width(cr, label, &label_f, px(4.0));
+-        draw_spaced(cr, balign(lw), by, label, &label_f, a(fg, 0.6), px(4.0));
++        if show_user {
++            draw_spaced(cr, balign(lw), by, label, &label_f, a(fg, 0.6), px(4.0));
++        }
+         by += lh + px(5.0);
+         let mut shown_user = self.shown_user();
+         // User switch: the old name slides up and fades out, then the new one slides up into place.
+@@ -958,16 +962,18 @@ impl App {
+         // Hover growth from the aligned edge (QML transformOrigin Item.Left / Item.Right).
+         let grow = 1.0 + (USER_HOVER_SCALE - 1.0) * tween(self.user_grow);
+         let ox = if l.right { balign(uw) + uw } else { balign(uw) };
+-        cb::cairo_save(cr);
+-        cb::cairo_translate(cr, ox, by + uh / 2.0);
+-        cb::cairo_scale(cr, grow, grow);
+-        cb::cairo_translate(cr, -ox, -(by + uh / 2.0));
+-        cb::draw_pango_text(cr, balign(uw), by + name_dy, &shown_user, &user_f, a(ucol, name_a), Some(block_w as i32 + 200));
+-        cb::cairo_restore(cr);
+-        if user_hover {
+-            cb::fill_rounded_rect(cr, balign(uw), by + uh - px(2.0), uw, px(2.0), 0.0, ucol);
+-        }
+-        hits.push((Hit::User, balign(uw), by, uw, uh));
++        if show_user {
++            cb::cairo_save(cr);
++            cb::cairo_translate(cr, ox, by + uh / 2.0);
++            cb::cairo_scale(cr, grow, grow);
++            cb::cairo_translate(cr, -ox, -(by + uh / 2.0));
++            cb::draw_pango_text(cr, balign(uw), by + name_dy, &shown_user, &user_f, a(ucol, name_a), Some(block_w as i32 + 200));
++            cb::cairo_restore(cr);
++            if user_hover {
++                cb::fill_rounded_rect(cr, balign(uw), by + uh - px(2.0), uw, px(2.0), 0.0, ucol);
++            }
++            hits.push((Hit::User, balign(uw), by, uw, uh));
++        }
+         by += uh + px(15.0) + px(5.0);
+ 
+         // Password field: a 55 px lock badge that widens to 400 px.
+@@ -1070,14 +1076,18 @@ impl App {
+                     (sess_a, sess_dy) = (p, px(5.0) * (1.0 - p));
+                 }
+             }
+-            let items = [(Hit::Shutdown, "SHUTDOWN".to_string()), (Hit::Reboot, "REBOOT".to_string()), (Hit::Session, session_name)];
++            let mut items = vec![(Hit::Shutdown, "SHUTDOWN".to_string()), (Hit::Reboot, "REBOOT".to_string()), (Hit::Session, session_name)];
++            // dotfiles: no session switcher on the lock screen.
++            if self.mode == Mode::Lock {
++                items.pop();
++            }
+             let (_, bh) = text_size(cr, "A", &bf);
+             let ry = hf - px(120.0) - bh;
+             let gap = px(40.0);
+             let widths: Vec<f64> = items.iter().map(|(k, t)| spaced_width(cr, t, &bf, px(2.0)) + if *k == Hit::Session { px(21.0) } else { 0.0 }).collect();
+             let total: f64 = widths.iter().sum::<f64>() + gap * (items.len() as f64 - 1.0);
+             let mut rx = if l.right { x0 + col_w - total } else { x0 };
+-            let order: Vec<usize> = if l.right { vec![2, 1, 0] } else { vec![0, 1, 2] };
++            let order: Vec<usize> = if l.right { (0..items.len()).rev().collect() } else { (0..items.len()).collect() };
+             for k in order {
+                 let (hit, text) = &items[k];
+                 let hov = self.hover == Some(*hit);

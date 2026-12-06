@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: dotfiles <dotfiles@localhost>
+Date: Sat, 5 Dec 2026 18:41:00 +0300
+Subject: [PATCH] bar: volume hover as an inset pill
+
+---
+ crates/prism-ui/src/desktop/bar.rs | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/crates/prism-ui/src/desktop/bar.rs b/crates/prism-ui/src/desktop/bar.rs
+index 854034c..38ecb32 100644
+--- a/crates/prism-ui/src/desktop/bar.rs
++++ b/crates/prism-ui/src/desktop/bar.rs
+@@ -604,7 +604,13 @@ fn draw_volume(cr: *mut Cairo, r: Rect, vertical: bool, t: f64, v: &BarView, st:
+     let level = st.fades.level(PanelHit::Volume, v.hover == Some(PanelHit::Volume), v.style);
+     let pad = centered(r, r.w.min(r.h));
+     let b = if vertical { pad } else { Rect { x: r.x, y: pad.y, w: r.w, h: pad.h } };
+-    draw_hover(cr, b, level, v.look);
++    // The hover is a pill inset from the bar's edges (a full-height highlight met the rounded
++    // ends of the bar at odd angles).
++    if level > 0.0 {
++        let inset = (b.h * 0.14).round().max(3.0);
++        let hb = Rect { x: b.x - inset, y: b.y + inset, w: b.w + 2.0 * inset, h: b.h - 2.0 * inset };
++        fill_rounded_rect(cr, hb.x, hb.y, hb.w, hb.h, hb.h / 2.0, (v.look.fg.0, v.look.fg.1, v.look.fg.2, 0.14 * level));
++    }
+     let size = cell(t);
+     let i = (size * 0.56).round();
+     let icon = if muted || vol <= 0.001 { ICON_MUTED } else { ICON_SPEAKER };

@@ -1,0 +1,178 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: dotfiles <dotfiles@localhost>
+Date: Sat, 5 Dec 2026 19:20:30 +0300
+Subject: [PATCH] keyboard layout OSD: small card at the top, no slide
+
+---
+ crates/prism-ui/src/main.rs | 22 ++++++++++++++---
+ crates/prism-ui/src/osd.rs  | 48 ++++++++++++++++++++++++++++++-------
+ 2 files changed, 58 insertions(+), 12 deletions(-)
+
+diff --git a/crates/prism-ui/src/main.rs b/crates/prism-ui/src/main.rs
+index 6c90402..fd2633b 100644
+--- a/crates/prism-ui/src/main.rs
++++ b/crates/prism-ui/src/main.rs
+@@ -1420,7 +1420,11 @@ impl UiState {
+         if let (Some(v), Some(ls)) = (&self.osd, &self.layer_surface) {
+             let m = (v.margin() as f64 * self.style.scale).round() as i32;
+             if m != self.osd_margin {
+-                ls.set_margin(0, 0, m, 0);
++                if v.at_top() {
++                    ls.set_margin(m, 0, 0, 0);
++                } else {
++                    ls.set_margin(0, 0, m, 0);
++                }
+                 self.osd_margin = m;
+             }
+         }
+@@ -2002,6 +2006,11 @@ impl Overlay {
+         let apps = if matches!(mode, UiMode::Launcher | UiMode::Spotlight) { res.apps() } else { Vec::new() };
+ 
+         let (initial_w, initial_h) = match &mode {
++            // dotfiles: the keyboard layout card is smaller.
++            UiMode::Osd { kind, .. } if kind == "layout" => {
++                let s = ui::scale_for(cfg.ui_scale, ui::screen_height());
++                ((osd::LAYOUT_W as f64 * s).round() as u32, (osd::LAYOUT_H as f64 * s).round() as u32)
++            }
+             UiMode::Osd { .. } => {
+                 let s = ui::scale_for(cfg.ui_scale, ui::screen_height());
+                 ((osd::CARD_W as f64 * s).round() as u32, (osd::CARD_H as f64 * s).round() as u32)
+@@ -2202,6 +2211,7 @@ impl Overlay {
+         }
+         let surface = comp.create_surface(&qh, ());
+         let (layer_type, namespace, anchor, keyboard_mode) = match state.mode {
++            UiMode::Osd { ref kind, .. } if kind == "layout" => (Layer::Overlay, "prism-osd", Anchor::Top, KeyboardInteractivity::None),
+             UiMode::Osd { .. } => (Layer::Overlay, "prism-osd", Anchor::Bottom, KeyboardInteractivity::None),
+             // The carousel has no card background; it must not be blurred.
+             UiMode::Wallpaper => (Layer::Overlay, "prism-wallpaper", Anchor::Top | Anchor::Left, KeyboardInteractivity::Exclusive),
+@@ -2229,7 +2239,11 @@ impl Overlay {
+             layer_surface.set_size(state.width, state.height);
+             if let Some(v) = &state.osd {
+                 state.osd_margin = (v.margin() as f64 * state.style.scale).round() as i32;
+-                layer_surface.set_margin(0, 0, state.osd_margin, 0);
++                if v.at_top() {
++                    layer_surface.set_margin(state.osd_margin, 0, 0, 0);
++                } else {
++                    layer_surface.set_margin(0, 0, state.osd_margin, 0);
++                }
+             }
+         }
+         if state.card_surface {
+@@ -3238,7 +3252,9 @@ fn handle_command(
+         }
+         UiCommand::Osd { kind, value } => {
+             let v = value / 100.0;
+-            match overlays.iter().find(|o| o.name() == "osd" && !o.closing()).and_then(|o| o.osd_tx.clone()) {
++            // dotfiles: the layout card (top) and the volume card (bottom) are separate overlays.
++            let top = kind == "layout";
++            match overlays.iter().find(|o| o.name() == "osd" && !o.closing() && o.state.osd.as_ref().is_some_and(|v| v.at_top()) == top).and_then(|o| o.osd_tx.clone()) {
+                 Some(tx) => {
+                     let _ = tx.send((kind, v));
+                     waker.wake();
+diff --git a/crates/prism-ui/src/osd.rs b/crates/prism-ui/src/osd.rs
+index 44de279..1f1e46d 100644
+--- a/crates/prism-ui/src/osd.rs
++++ b/crates/prism-ui/src/osd.rs
+@@ -17,6 +17,10 @@ use crate::ui::{SpringValue, Style};
+ 
+ pub const CARD_W: u32 = 320;
+ pub const CARD_H: u32 = 64;
++/// dotfiles: the keyboard layout card: small, at the top centre under the bar, no motion.
++pub const LAYOUT_W: u32 = 190;
++pub const LAYOUT_H: u32 = 40;
++const LAYOUT_TOP: f64 = 50.0;
+ /// QML: 224 px window anchored to the bottom, card at y 60 when shown, 260 when hidden.
+ const SHOWN_MARGIN: f64 = 100.0;
+ const HIDDEN_MARGIN: f64 = -100.0;
+@@ -46,14 +50,19 @@ pub struct OsdView {
+     hide_at: Instant,
+     /// Shown level of the bar (percent).
+     bar: SpringValue,
++    /// dotfiles: the keyboard layout card (top, appears and goes without sliding).
++    top: bool,
+ }
+ 
+ impl OsdView {
+     pub fn new(kind: &str, value_pct: f32, style: &Style) -> Self {
+         let now = Instant::now();
+         let value = clamp_value(kind, value_pct);
+-        let mut slide = SpringValue::new(HIDDEN_MARGIN);
+-        slide.set(SHOWN_MARGIN, SPRING_IN, style);
++        let top = kind == "layout";
++        let mut slide = SpringValue::new(if top { LAYOUT_TOP } else { HIDDEN_MARGIN });
++        if !top {
++            slide.set(SHOWN_MARGIN, SPRING_IN, style);
++        }
+         Self {
+             kind: kind.to_string(),
+             value,
+@@ -61,9 +70,15 @@ impl OsdView {
+             slide,
+             hide_at: now + HIDE_AFTER,
+             bar: SpringValue::new(value as f64),
++            top,
+         }
+     }
+ 
++    /// dotfiles: the layout card sits at the top (its margin is from the top edge).
++    pub fn at_top(&self) -> bool {
++        self.top
++    }
++
+     /// A new volume/brightness value: show it, slide back in if leaving, restart the hide timer.
+     pub fn update(&mut self, kind: &str, value_pct: f32, style: &Style) {
+         let now = Instant::now();
+@@ -76,7 +91,7 @@ impl OsdView {
+         }
+         self.value = value;
+         self.hide_at = now + HIDE_AFTER;
+-        if self.phase != Phase::In {
++        if self.phase != Phase::In && !self.top {
+             // Reverses from wherever the exit slide is, keeping its speed.
+             self.phase = Phase::In;
+             self.slide.set(SHOWN_MARGIN, SPRING_IN, style);
+@@ -87,6 +102,10 @@ impl OsdView {
+     pub fn tick(&mut self, style: &Style) -> Option<Duration> {
+         let now = Instant::now();
+         match self.phase {
++            Phase::In if now >= self.hide_at && self.top => {
++                self.phase = Phase::Done;
++                None
++            }
+             Phase::In if now >= self.hide_at => {
+                 self.phase = Phase::Out;
+                 self.slide.set(HIDDEN_MARGIN, SPRING_OUT, style);
+@@ -126,16 +145,27 @@ impl OsdView {
+ 
+         // dotfiles: keyboard layout switch: keyboard icon, short code and the layout's name.
+         if self.kind == "layout" {
++            let (w, h) = (LAYOUT_W as f64, LAYOUT_H as f64);
++            if self.top {
++                // The volume card was drawn above at its own size; the layout card is smaller.
++                unsafe {
++                    cb::cairo_set_operator(cr, 0);
++                    cb::cairo_paint(cr);
++                    cb::cairo_set_operator(cr, 2);
++                }
++                cb::fill_rounded_rect(cr, 0.0, 0.0, w, h, 10.0, style.card_bg);
++                cb::stroke_rounded_rect(cr, 0.5, 0.5, w - 1.0, h - 1.0, 10.0, style.card_border, 1.0);
++            }
+             let (code, name) = crate::kb_layout::current().unwrap_or_else(|| ("?".into(), String::new()));
+-            crate::svg::draw_path(cr, ICON_KEYBOARD, 16.0, (h - 24.0) / 2.0, 24.0, primary, Some(2.0));
+-            let code_font = "Inter, Sans Bold 20px";
++            crate::svg::draw_path(cr, ICON_KEYBOARD, 12.0, (h - 18.0) / 2.0, 18.0, primary, Some(2.0));
++            let code_font = "Inter, Sans Bold 15px";
+             let (cw, ch) = cb::measure_pango_text(cr, &code, code_font, 200, None);
+-            cb::draw_pango_text(cr, 56.0, (h - ch as f64) / 2.0, &code, code_font, primary, None);
+-            let name_font = "Inter, Sans 14px";
+-            let name_x = 56.0 + cw as f64 + 14.0;
++            cb::draw_pango_text(cr, 40.0, (h - ch as f64) / 2.0, &code, code_font, primary, None);
++            let name_font = "Inter, Sans 12px";
++            let name_x = 40.0 + cw as f64 + 10.0;
+             let (_, nh) = cb::measure_pango_text(cr, &name, name_font, 400, None);
+             let muted = cb::hex_to_rgba(&theme.on_surface_variant, 1.0);
+-            cb::draw_pango_text(cr, name_x, (h - nh as f64) / 2.0, &name, name_font, muted, Some((w - 16.0 - name_x).max(1.0) as i32));
++            cb::draw_pango_text(cr, name_x, (h - nh as f64) / 2.0, &name, name_font, muted, Some((w - 12.0 - name_x).max(1.0) as i32));
+             return;
+         }
+ 

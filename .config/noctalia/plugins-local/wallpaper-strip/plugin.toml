@@ -1,0 +1,45 @@
+# Переключатель обоев в стиле Prism Shell: лента наклонных карточек через весь экран,
+# выбранная карточка широкая и с рамкой. Стрелки / h l — листать, Enter — поставить обои и закрыть,
+# клик по карточке — сразу поставить её обои, Esc — закрыть.
+# Превью режет thumbs.py (ImageMagick + pycairo) и кэширует, так что открытие мгновенное.
+#
+# Открыть: noctalia msg panel-toggle alex/wallpaper-strip:strip
+id = "alex/wallpaper-strip"
+name = "Wallpaper Strip"
+version = "1.0.0"
+plugin_api = 56
+author = "alex"
+license = "MIT"
+icon = "photo"
+description = "Prism-style wallpaper switcher: a strip of slanted cards across the screen."
+tags = ["wallpaper", "panel"]
+dependencies = ["python3", "magick"]
+
+# Высота карточек; ширина и наклон считаются от неё
+[[setting]]
+key = "card_height"
+type = "int"
+label_key = "settings.card_height.label"
+description_key = "settings.card_height.description"
+default = 400
+min = 200
+max = 800
+
+# Закрывать ленту после клика по карточке
+[[setting]]
+key = "close_on_click"
+type = "bool"
+label_key = "settings.close_on_click.label"
+description_key = "settings.close_on_click.description"
+default = false
+
+[[panel]]
+id = "strip"
+entry = "panel.luau"
+width = "fill"
+height = "content"
+max_height = 900
+placement = "floating"
+position = "center"
+keyboard_focus = "exclusive"
+capture_keys = ["Left", "Right", "h", "l", "Home", "End", "Return", "KP_Enter", "space"]

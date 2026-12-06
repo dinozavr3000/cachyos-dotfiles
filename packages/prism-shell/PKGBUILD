@@ -1,0 +1,174 @@
+# Prism shell с патчами из draft-dotfiles.
+# Основа — официальный deploy/arch/PKGBUILD из https://github.com/Hellcat5011/prism (v0.3.2);
+# отличия: патчи из ./patches применяются в prepare(), pkgrel=1.x (чтобы официальный пакет
+# той же версии не заменил эту сборку при обновлении).
+#
+#   cd packages/prism-shell && makepkg -si
+#
+# Патчи:
+#   0001  power menu: перемещение h j k l (вместо буквенных сокращений Hibernate/Lock)
+#   0002  локскрин Classic: 24-часовые часы, без имени пользователя и названия сессии
+#   0003  лаунчер Classic: без панели с обоями, узкая карточка (поиск + список приложений)
+#   0004  бар: модуль "volume" — громкость выхода по умолчанию (клик — mute, колесо — ±5 %)
+#   0005  часы на рабочем столе (Classic): 24-часовой формат, как у часов в баре
+#   0006  индикатор микрофона не срабатывает на захват системного звука (cava, запись экрана)
+#   0007  бар: подсветка модуля громкости при наведении — аккуратная «пилюля» с отступами
+#   0008  раскладка клавиатуры: модуль "keyboard" в баре и OSD при переключении (Hyprland)
+#   0009  лаунчер Classic: шире, без иконок приложений, полупрозрачное поле поиска
+#   0010  карточки (календарь и др.): анимация открытия без масштабирования поверхности — не застревают мыльными
+#   0011  текст: хинтинг slight, метрики и позиции по целым пикселям — чётче мелкий текст
+#   0012  скриншот области делается сразу после отпускания мыши
+#   0013  плашка раскладки: маленькая, сверху по центру под баром, без анимации
+#   0014  бар: часы крупнее
+#   0015  уведомления: выровнены по верхнему и правому краю окон под баром
+#   0016  скриншот: без подсказки посередине экрана
+#   0017  буфер обмена: анимации в 3 раза быстрее
+#   0018  Spotlight как лаунчер приложений: до 8 приложений, без иконок, компактные строки, ниже часов на рабочем столе
+#
+pkgname=prism-shell
+pkgver=0.3.2
+pkgrel=1.4
+pkgdesc='Wayland desktop shell: bar, dock, launcher, notifications, widgets, lock screen and greeter'
+arch=('x86_64')
+url='https://github.com/Hellcat5011/prism'
+license=('GPL-3.0-or-later' 'OFL-1.1')
+depends=(
+    'cairo' 'dbus' 'ffmpeg' 'fontconfig' 'gcc-libs' 'gdk-pixbuf2' 'glib2' 'glibc' 'gtk3'
+    'libxkbcommon' 'pam' 'pango' 'pipewire' 'wayland' 'wireplumber' 'xdg-desktop-portal'
+    'xdg-utils'
+)
+makedepends=('cargo' 'clang' 'pkgconf')
+optdepends=(
+    'matugen: colours taken from the wallpaper (AUR: matugen-bin)'
+    'networkmanager: Wi-Fi, Ethernet and VPN in the notification centre'
+    'bluez: Bluetooth in the notification centre'
+    'bluez-utils: Bluetooth in the notification centre'
+    'bluez-obex: receiving files over Bluetooth'
+    'upower: battery levels and low battery warnings'
+    'power-profiles-daemon: power profiles and game mode'
+    'udisks2: mounting and ejecting USB drives'
+    'gnome-keyring: keeping calendar addresses (and app passwords) safe'
+    'polkit: changes that need your password (Prism is the polkit agent)'
+    'curl: weather, online calendars and sunset times'
+    'libpulse: choosing sound devices and ports'
+    'brightnessctl: screen brightness on laptops'
+    'ddcutil: brightness of external monitors'
+    'tesseract: copy text from the screen'
+    'tesseract-data-eng: copy text from the screen'
+    'wtype: typing an emoji from the emoji picker'
+    'plocate: finding files in Search'
+    'pacman-contrib: counting package updates'
+    'python: keybinds viewer and depth wallpapers'
+    'librsvg: sharper app icons at small sizes'
+    'greetd: the Prism login screen'
+    'cage: the Prism login screen'
+)
+backup=('etc/pam.d/prism')
+install=prism-shell.install
+options=('!lto' '!debug')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
+        0001-power-menu-hjkl-navigation.patch
+        0002-lock-screen-classic-24h-clock-no-user-name-or-sessio.patch
+        0003-launcher-classic-no-wallpaper-panel-narrow-card.patch
+        0004-bar-volume-module.patch
+        0005-desktop-clock-classic-24-hour-time-with-a-24-hour-ba.patch
+        0006-privacy-sink-monitor-captures-are-not-the-microphone.patch
+        0007-bar-volume-hover-as-an-inset-pill.patch
+        0008-keyboard-layout-bar-module-and-OSD-on-switch-Hyprlan.patch
+        0009-launcher-classic-wider-card-names-without-icons-tran.patch
+        0010-cards-scale-pixels-not-the-surface-while-growing-in-.patch
+        0011-text-slight-hinting-whole-pixel-metrics-and-position.patch
+        0012-capture-take-a-region-screenshot-when-the-drag-ends.patch
+        0013-keyboard-layout-OSD-small-card-at-the-top-no-slide.patch
+        0014-bar-larger-clock.patch
+        0015-notifications-popups-aligned-with-the-windows-under-.patch
+        0016-capture-no-hint-text-in-the-middle-of-the-screen.patch
+        0017-clipboard-three-times-faster-animations.patch
+        0018-spotlight-app-launcher-look-8-apps-names-only-compac.patch)
+sha256sums=('8ba8fcd98b540d9389f68072e1c23d364319c3ac308a4c56e2b28342c37ac944'
+            '6280fba26dec1159eb319d12cbb2a1303d9b6e256f4c5e2b35f8b56aaf0c04c7'
+            'c9e14fef30ed23d44ab40c418890f5f4aed4dabd6062bba386b3124133e01bdc'
+            '2dcb5e31c49fdee9212d89545e6a0fa5ff6bee9dfa0e6bf6c42749663f62a307'
+            '36b613686320a15a5a47f04dbf30699d34615c182a2910af944af23df7850fa6'
+            'bca6ebdcaa36bde665d76e68c5add19e37f1abc2d67f15dad8d05c69cfa279bb'
+            'acac73a2b378a27bd1a343759532c320bdd03b49a701296d47e7bb8057e8ab5b'
+            '7a6eb15eb075ec144ffe2ac868a13563c642c78757728b8766ca608495fd637d'
+            'cadda8530c73d5530bf1ae64baaf62ba9221814af5a1b8ac8d1b5a630328aee6'
+            'b355757491f3f056947ae5d663f3457e947e4cfc0fb716541c7a7015f077ccd8'
+            '58856cc993594f1ae7775bd05cadbd5252c027b8e344d123e2fcdbfd44a6b07b'
+            'a0a9365784f04c93ab0f0108bf2604c7faa263e9ba69db36b05b57f5dc6a3409'
+            'd7709f0d40b8795e0bd59ebc5a8181ca0dc9e8a8b63e2a6ef5404f0ddf2005b2'
+            '784f2fd1c199df638490882de1f3dbf0390df791a74556dec28412fda08e28b9'
+            '9918338014580c0f23c493e611e5a48d373d489c81d1f614dbf0704cfab584e4'
+            'ba50ed69ec1987baa07320ad42a55c6dff90f9fee7c9e21ff29f801ea755d792'
+            '1075a57e0acd8f15155d467ad9380f4d4299790d3e9725f532ba0853503964f9'
+            '17dcb2347ef02821a6d082850f4b11ecefabd2dc3e6cc8befc2608b04c7bd7f3'
+            'b13e3a7b14037a2283b75ebc39d30b10489a1bd13fb90bf8ab00fd6db868f963')
+
+prepare() {
+    cd "prism-$pkgver"
+    local p
+    for p in "${source[@]}"; do
+        if [[ $p == *.patch ]]; then
+            echo "Применяю ${p##*/}"
+            patch -Np1 -i "$srcdir/${p##*/}"
+        fi
+    done
+    export RUSTUP_TOOLCHAIN=stable
+    cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+    cd "prism-$pkgver"
+    export RUSTUP_TOOLCHAIN=stable
+    export CARGO_TARGET_DIR=target
+    # Slow on prism-ui: [profile.release] uses link-time optimisation and one codegen unit.
+    cargo build --frozen --release
+}
+
+package() {
+    cd "prism-$pkgver"
+    local b
+    for b in prismd prism-ui prism-ctl prism-native-host prism-lock prism-phoned prism-rec prism-video prism-secretd; do
+        install -Dm755 "target/release/$b" "$pkgdir/usr/bin/$b"
+    done
+    # Unlocks Prism's keyring at login (lines in /etc/pam.d added by Settings > System > Use
+    # Prism's Keyring). Never a build with the test hooks (paths from the environment).
+    if grep -aq PRISM_PAM_TEST target/release/libpam_prism_keyring.so; then
+        echo "libpam_prism_keyring.so was built with test-hooks" >&2
+        return 1
+    fi
+    install -Dm755 target/release/libpam_prism_keyring.so "$pkgdir/usr/lib/security/pam_prism_keyring.so"
+    # Per-user setup and removal for the package's Prism.
+    printf '#!/bin/sh\nexec /usr/share/prism/deploy/install.sh "$@"\n' | install -Dm755 /dev/stdin "$pkgdir/usr/bin/prism-setup"
+
+    # Read through prism_common's find_script: <exe>/../share/prism.
+    install -dm755 "$pkgdir/usr/share/prism/scripts"
+    install -m644 scripts/*.py "$pkgdir/usr/share/prism/scripts/"
+    install -m755 scripts/*.sh "$pkgdir/usr/share/prism/scripts/"
+    install -Dm644 assets/wallpapers/prism.png "$pkgdir/usr/share/prism/wallpapers/prism.png"
+    # Compositor snippets, matugen template, greetd config and install.sh (prism-setup).
+    cp -r --no-preserve=ownership deploy "$pkgdir/usr/share/prism/deploy"
+    rm -rf "$pkgdir/usr/share/prism/deploy/arch" "$pkgdir/usr/share/prism/deploy/fonts" \
+        "$pkgdir"/usr/share/prism/deploy/package-*.sh
+
+    sed 's|^ExecStart=.*|ExecStart=/usr/bin/prismd|' deploy/prismd.service \
+        | install -Dm644 /dev/stdin "$pkgdir/usr/lib/systemd/user/prismd.service"
+    install -Dm644 deploy/portal/prism.portal "$pkgdir/usr/share/xdg-desktop-portal/portals/prism.portal"
+    install -Dm644 deploy/portal/org.freedesktop.impl.portal.desktop.prism.service \
+        "$pkgdir/usr/share/dbus-1/services/org.freedesktop.impl.portal.desktop.prism.service"
+    install -Dm644 assets/logo/prism-app.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/prism.svg"
+    install -Dm644 deploy/prism-settings.desktop "$pkgdir/usr/share/applications/prism-settings.desktop"
+    install -Dm644 man/prism-ctl.1 "$pkgdir/usr/share/man/man1/prism-ctl.1"
+    install -Dm644 deploy/pam.d/prism "$pkgdir/etc/pam.d/prism"
+    install -Dm644 deploy/fonts/PixelifySans.ttf "$pkgdir/usr/share/fonts/prism/PixelifySans.ttf"
+    install -Dm644 deploy/fonts/WaterBrush.ttf "$pkgdir/usr/share/fonts/prism/WaterBrush.ttf"
+    install -Dm644 deploy/fonts/Baloo2.ttf "$pkgdir/usr/share/fonts/prism/Baloo2.ttf"
+
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -Dm644 deploy/fonts/PixelifySans-OFL.txt "$pkgdir/usr/share/licenses/$pkgname/PixelifySans-OFL.txt"
+    install -Dm644 deploy/fonts/WaterBrush-OFL.txt "$pkgdir/usr/share/licenses/$pkgname/WaterBrush-OFL.txt"
+    install -Dm644 deploy/fonts/Baloo2-OFL.txt "$pkgdir/usr/share/licenses/$pkgname/Baloo2-OFL.txt"
+    install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+    install -Dm644 docs/INSTALL.md "$pkgdir/usr/share/doc/$pkgname/docs/INSTALL.md"
+}

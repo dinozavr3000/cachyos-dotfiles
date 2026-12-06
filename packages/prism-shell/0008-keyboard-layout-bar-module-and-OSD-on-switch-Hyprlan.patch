@@ -1,0 +1,285 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: dotfiles <dotfiles@localhost>
+Date: Sat, 5 Dec 2026 18:42:16 +0300
+Subject: [PATCH] keyboard layout: bar module and OSD on switch (Hyprland)
+
+---
+ crates/prism-common/src/config.rs    |  4 +-
+ crates/prism-ui/src/desktop/bar.rs   | 17 +++++-
+ crates/prism-ui/src/desktop/panel.rs | 11 ++++
+ crates/prism-ui/src/kb_layout.rs     | 80 ++++++++++++++++++++++++++++
+ crates/prism-ui/src/main.rs          |  3 ++
+ crates/prism-ui/src/osd.rs           | 17 ++++++
+ 6 files changed, 129 insertions(+), 3 deletions(-)
+ create mode 100644 crates/prism-ui/src/kb_layout.rs
+
+diff --git a/crates/prism-common/src/config.rs b/crates/prism-common/src/config.rs
+index a4a402e..8bed889 100644
+--- a/crates/prism-common/src/config.rs
++++ b/crates/prism-common/src/config.rs
+@@ -946,7 +946,7 @@ fn default_depth_threshold() -> u32 { 30 }
+ fn default_depth_feather() -> u32 { 8 }
+ 
+ /// Every module the bar can show: config id and the name shown in Settings.
+-pub const BAR_MODULES: [(&str, &str); 10] = [
++pub const BAR_MODULES: [(&str, &str); 11] = [
+     ("launcher", "Launcher"),
+     ("workspaces", "Workspaces"),
+     ("mpris", "Media Player"),
+@@ -956,6 +956,8 @@ pub const BAR_MODULES: [(&str, &str); 10] = [
+     ("tray", "System Tray"),
+     // dotfiles: the default output's volume (click: mute, wheel: louder / quieter).
+     ("volume", "Volume"),
++    // dotfiles: the keyboard layout (EN, RU, ...).
++    ("keyboard", "Keyboard Layout"),
+     ("notifications", "Notifications"),
+     ("power", "Power"),
+ ];
+diff --git a/crates/prism-ui/src/desktop/bar.rs b/crates/prism-ui/src/desktop/bar.rs
+index 38ecb32..d80803e 100644
+--- a/crates/prism-ui/src/desktop/bar.rs
++++ b/crates/prism-ui/src/desktop/bar.rs
+@@ -132,6 +132,8 @@ pub struct BarView<'a> {
+     pub updates: Option<super::updates::Updates>,
+     /// dotfiles: the default output (node id, volume on wpctl's 0..1.5 scale, muted).
+     pub volume: Option<(u32, f64, bool)>,
++    /// dotfiles: the keyboard layout's short code (EN, RU).
++    pub layout: Option<&'a str>,
+     pub now: &'a LocalTime,
+     pub hover: Option<PanelHit>,
+ }
+@@ -266,6 +268,11 @@ fn module_len(cr: *mut Cairo, id: &str, v: &BarView, vertical: bool, t: f64) ->
+             Some(_) if vertical => cell(t),
+             Some((_, vol, muted)) => cell(t) + measure(cr, &volume_text(vol, muted), &font(v.look, 13.0, true, v.look.fg)).0.ceil() + 8.0,
+         },
++        "keyboard" => match &v.layout {
++            None => 0.0,
++            Some(_) if vertical => cell(t),
++            Some(code) => measure(cr, code, &font(v.look, 13.0, true, v.look.fg)).0.ceil() + 16.0,
++        },
+         "launcher" | "notifications" | "power" => cell(t),
+         _ => 0.0,
+     }
+@@ -641,6 +648,11 @@ fn draw_module(cr: *mut Cairo, id: &str, r: Rect, vertical: bool, t: f64, v: &Ba
+         "power" => icon_button(cr, r, PanelHit::Power, ICON_POWER, false, v, st, hits),
+         "updates" => draw_updates(cr, r, vertical, t, v, st, hits),
+         "volume" => draw_volume(cr, r, vertical, t, v, st, hits),
++        "keyboard" => {
++            if let Some(code) = &v.layout {
++                draw_in_box(cr, code, &font(v.look, 13.0, true, v.look.fg), r.x, r.y, r.w, r.h, Align::Center);
++            }
++        }
+         _ => {}
+     }
+ }
+@@ -828,6 +840,7 @@ pub fn draw_preview(cr: *mut Cairo, w: f64, h: f64, base: &BarConfig, style: &st
+         stats: Stats { cpu: 12, memory: 41, temperature: Some(48) },
+         updates: None,
+         volume: Some((0, 0.45, false)),
++        layout: Some("EN"),
+         now: &now,
+         hover: None,
+     };
+@@ -854,7 +867,7 @@ mod tests {
+             let mut c = cfg.bar.clone();
+             c.set_style(style);
+             c.position = "top".into();
+-            let view = BarView { cfg: &c, look: &look, style: &ui, workspaces: &workspaces, tray: &[], tray_icons: &[], media: Some(&media), stats: Stats { cpu: 12, memory: 41, temperature: Some(48) }, updates: None, volume: None, now: &now, hover: None };
++            let view = BarView { cfg: &c, look: &look, style: &ui, workspaces: &workspaces, tray: &[], tray_icons: &[], media: Some(&media), stats: Stats { cpu: 12, memory: 41, temperature: Some(48) }, updates: None, volume: None, layout: None, now: &now, hover: None };
+             let mut line = format!("{style:>14}:");
+             for case in ["rest", "glide", "event"] {
+                 let mut st = BarState::default();
+@@ -925,7 +938,7 @@ mod tests {
+                     c.set_style(style);
+                     c.position = position.into();
+                     c.workspace_hide_empty = false;
+-                    let view = BarView { cfg: &c, look: &look, style: &ui, workspaces: &workspaces, tray: &[], tray_icons: &[], media: Some(&media), stats: Stats { cpu: 12, memory: 41, temperature: Some(48) }, updates: None, volume: None, now: &now, hover: None };
++                    let view = BarView { cfg: &c, look: &look, style: &ui, workspaces: &workspaces, tray: &[], tray_icons: &[], media: Some(&media), stats: Stats { cpu: 12, memory: 41, temperature: Some(48) }, updates: None, volume: None, layout: None, now: &now, hover: None };
+                     let mut st = BarState::default();
+                     st.events.fixed = event;
+                     if gliding {
+diff --git a/crates/prism-ui/src/desktop/panel.rs b/crates/prism-ui/src/desktop/panel.rs
+index 2240c6a..8bfb024 100644
+--- a/crates/prism-ui/src/desktop/panel.rs
++++ b/crates/prism-ui/src/desktop/panel.rs
+@@ -163,6 +163,8 @@ pub struct Panels {
+     stats_seen: u64,
+     /// dotfiles: the volume last drawn by the Volume module.
+     volume_seen: Option<(u32, f64, bool)>,
++    /// dotfiles: the layout last drawn by the Keyboard module.
++    layout_seen: Option<String>,
+ }
+ 
+ impl Desk {
+@@ -464,6 +466,7 @@ impl Desk {
+         let workspaces = self.windows.workspace_views(self.output.as_ref(), &self.output_name);
+         let now = LocalTime::now();
+         self.panels.bar_state.clock = bar::clock_text(&self.config.bar, &now);
++        let layout = if self.config.bar.section_of("keyboard").is_some() { crate::kb_layout::current().map(|(code, _)| code) } else { None };
+         let view = bar::BarView {
+             cfg: &self.config.bar,
+             look: &self.look,
+@@ -475,6 +478,7 @@ impl Desk {
+             stats: sysmon::snapshot(),
+             updates: super::updates::snapshot(),
+             volume: if self.config.bar.section_of("volume").is_some() { default_sink_volume() } else { None },
++            layout: layout.as_deref(),
+             now: &now,
+             hover: self.panels.hover,
+         };
+@@ -554,6 +558,13 @@ impl Desk {
+                     self.mark_panel(PanelId::Bar, qh);
+                 }
+             }
++            if self.config.bar.section_of("keyboard").is_some() {
++                let layout = crate::kb_layout::current().map(|(code, _)| code);
++                if layout != self.panels.layout_seen {
++                    self.panels.layout_seen = layout;
++                    self.mark_panel(PanelId::Bar, qh);
++                }
++            }
+             if bar::clock_ticks(&self.config.bar) {
+                 next = Some(1000 - now.millis as i32 + 15);
+             }
+diff --git a/crates/prism-ui/src/kb_layout.rs b/crates/prism-ui/src/kb_layout.rs
+new file mode 100644
+index 0000000..ddafb15
+--- /dev/null
++++ b/crates/prism-ui/src/kb_layout.rs
+@@ -0,0 +1,80 @@
++//! dotfiles: the keyboard layout, from Hyprland's event socket (`activelayout>>KEYBOARD,LAYOUT`),
++//! for the bar's Keyboard module and the layout OSD shown on every switch.
++
++use std::io::{BufRead, BufReader};
++use std::os::unix::net::UnixStream;
++use std::path::PathBuf;
++use std::sync::mpsc::Sender;
++use std::sync::Mutex;
++use std::time::Duration;
++
++use crate::waker::Waker;
++
++/// (short code such as "EN", full name such as "English (US)").
++static CURRENT: Mutex<Option<(String, String)>> = Mutex::new(None);
++
++pub fn current() -> Option<(String, String)> {
++    CURRENT.lock().unwrap().clone()
++}
++
++/// "English (US)" -> "EN", "Russian" -> "RU".
++pub fn short(name: &str) -> String {
++    name.chars().filter(|c| c.is_alphabetic()).take(2).collect::<String>().to_uppercase()
++}
++
++/// Store a layout name; true when it changed.
++fn set(name: &str) -> bool {
++    let name = name.trim();
++    if name.is_empty() || name == "error" {
++        return false;
++    }
++    let mut cur = CURRENT.lock().unwrap();
++    if cur.as_ref().is_some_and(|(_, n)| n == name) {
++        return false;
++    }
++    *cur = Some((short(name), name.to_string()));
++    true
++}
++
++fn socket_dir() -> Option<PathBuf> {
++    let sig = std::env::var("HYPRLAND_INSTANCE_SIGNATURE").ok()?;
++    let rt = std::env::var("XDG_RUNTIME_DIR").ok()?;
++    Some(PathBuf::from(rt).join("hypr").join(sig))
++}
++
++/// The main keyboard's layout at start-up.
++fn initial() -> Option<String> {
++    let out = std::process::Command::new("hyprctl").args(["devices", "-j"]).output().ok()?;
++    let v: serde_json::Value = serde_json::from_slice(&out.stdout).ok()?;
++    let kbs = v.get("keyboards")?.as_array()?;
++    let kb = kbs.iter().find(|k| k.get("main").and_then(|m| m.as_bool()) == Some(true)).or(kbs.first())?;
++    kb.get("active_keymap")?.as_str().map(str::to_string)
++}
++
++/// Follow the layout (Hyprland only; elsewhere nothing happens). A switch sends the layout OSD.
++pub fn start(tx: Sender<prism_common::UiCommand>, waker: Waker) {
++    let Some(dir) = socket_dir() else { return };
++    let spawned = std::thread::Builder::new().name("prism-kb-layout".into()).spawn(move || {
++        if let Some(name) = initial() {
++            set(&name);
++            waker.wake();
++        }
++        loop {
++            if let Ok(stream) = UnixStream::connect(dir.join(".socket2.sock")) {
++                for line in BufReader::new(stream).lines().map_while(Result::ok) {
++                    let Some((_keyboard, name)) = line.strip_prefix("activelayout>>").and_then(|r| r.split_once(',')) else { continue };
++                    if set(name) {
++                        if tx.send(prism_common::UiCommand::Osd { kind: "layout".into(), value: 0.0 }).is_err() {
++                            return;
++                        }
++                        waker.wake();
++                    }
++                }
++            }
++            std::thread::sleep(Duration::from_secs(2));
++        }
++    });
++    if let Err(e) = spawned {
++        eprintln!("[prism-ui] keyboard layout watch: {e}");
++    }
++}
+diff --git a/crates/prism-ui/src/main.rs b/crates/prism-ui/src/main.rs
+index 1754c57..29c5f33 100644
+--- a/crates/prism-ui/src/main.rs
++++ b/crates/prism-ui/src/main.rs
+@@ -16,6 +16,7 @@ mod icons;
+ mod clipboard;
+ mod emoji;
+ mod keybinds;
++mod kb_layout;
+ mod launcher;
+ mod launcher_themes;
+ mod lyrics;
+@@ -2544,6 +2545,8 @@ fn run(initial: Option<UiMode>, toast: Option<prism_common::NotifOverlayMessage>
+     if daemon {
+         let path = prism_common::get_ui_socket_path();
+         let _ = std::fs::remove_file(&path);
++        // dotfiles: keyboard layout for the bar and the layout OSD.
++        kb_layout::start(cmd_tx.clone(), waker.clone());
+         match std::os::unix::net::UnixListener::bind(&path) {
+             Ok(listener) => {
+                 let w = waker.clone();
+diff --git a/crates/prism-ui/src/osd.rs b/crates/prism-ui/src/osd.rs
+index a57d9a2..44de279 100644
+--- a/crates/prism-ui/src/osd.rs
++++ b/crates/prism-ui/src/osd.rs
+@@ -26,6 +26,8 @@ const SPRING_OUT: (f64, f64) = (0.28, 1.0);
+ const SPRING_BAR: (f64, f64) = (0.18, 1.0);
+ const HIDE_AFTER: Duration = Duration::from_millis(2000);
+ const RADIUS: f64 = 12.0; // Theme.radiusSmall
++/// dotfiles: Lucide "keyboard" (24x24, stroke 2).
++const ICON_KEYBOARD: &str = "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z M6 8h.01 M10 8h.01 M14 8h.01 M18 8h.01 M8 12h.01 M12 12h.01 M16 12h.01 M7 16h10";
+ 
+ #[derive(Clone, Copy, PartialEq, Debug)]
+ enum Phase {
+@@ -122,6 +124,21 @@ impl OsdView {
+         cb::fill_rounded_rect(cr, 0.0, 0.0, w, h, RADIUS, style.card_bg);
+         cb::stroke_rounded_rect(cr, 0.5, 0.5, w - 1.0, h - 1.0, RADIUS, cb::hex_to_rgba(&theme.inverse_primary, 1.0), 1.0);
+ 
++        // dotfiles: keyboard layout switch: keyboard icon, short code and the layout's name.
++        if self.kind == "layout" {
++            let (code, name) = crate::kb_layout::current().unwrap_or_else(|| ("?".into(), String::new()));
++            crate::svg::draw_path(cr, ICON_KEYBOARD, 16.0, (h - 24.0) / 2.0, 24.0, primary, Some(2.0));
++            let code_font = "Inter, Sans Bold 20px";
++            let (cw, ch) = cb::measure_pango_text(cr, &code, code_font, 200, None);
++            cb::draw_pango_text(cr, 56.0, (h - ch as f64) / 2.0, &code, code_font, primary, None);
++            let name_font = "Inter, Sans 14px";
++            let name_x = 56.0 + cw as f64 + 14.0;
++            let (_, nh) = cb::measure_pango_text(cr, &name, name_font, 400, None);
++            let muted = cb::hex_to_rgba(&theme.on_surface_variant, 1.0);
++            cb::draw_pango_text(cr, name_x, (h - nh as f64) / 2.0, &name, name_font, muted, Some((w - 16.0 - name_x).max(1.0) as i32));
++            return;
++        }
++
+         // RowLayout, margins 16, spacing 16: icon 24 | bar (fill) | label (min 40, right aligned).
+         let icon_x = 16.0;
+         let icon_y = (h - 24.0) / 2.0;

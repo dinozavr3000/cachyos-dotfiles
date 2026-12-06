@@ -1,0 +1,35 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: dotfiles <dotfiles@localhost>
+Date: Sat, 5 Dec 2026 19:20:47 +0300
+Subject: [PATCH] notifications: popups aligned with the windows under the bar
+
+---
+ crates/prism-ui/src/toasts.rs | 8 +++++---
+ 1 file changed, 5 insertions(+), 3 deletions(-)
+
+diff --git a/crates/prism-ui/src/toasts.rs b/crates/prism-ui/src/toasts.rs
+index 483842c..8d7e2c3 100644
+--- a/crates/prism-ui/src/toasts.rs
++++ b/crates/prism-ui/src/toasts.rs
+@@ -32,8 +32,10 @@ const MAX_VISIBLE: usize = 4;
+ const CARD_W: f64 = 360.0;
+ /// Vertical gap below each card (QML fullHeight = card.height + 12).
+ const GAP: f64 = 12.0;
+-const TOP_MARGIN: f64 = 20.0;
+-const REST_X: f64 = 10.0;
++// dotfiles: popups line up with the windows: below the bar (its exclusive zone is kept) at the
++// windows' gap, flush with their right edge.
++const TOP_MARGIN: f64 = 4.0;
++const REST_X: f64 = 6.0;
+ const HIDDEN_X: f64 = -460.0;
+ const PAD: f64 = 12.0;
+ const ICON: f64 = 44.0;
+@@ -433,7 +435,7 @@ impl Stack {
+             uid,
+         );
+         layer.set_anchor(self.place.anchor());
+-        layer.set_exclusive_zone(-1);
++        layer.set_exclusive_zone(0);
+         layer.set_keyboard_interactivity(KeyboardInteractivity::None);
+         let sc = self.style.scale;
+         layer.set_size((CARD_W * sc).round() as u32, (card_h * sc).round() as u32);

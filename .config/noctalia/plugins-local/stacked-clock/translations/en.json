@@ -1,0 +1,11 @@
+{
+  "settings": {
+    "height": "Height",
+    "shadow": "Shadow, %",
+    "hour_color": "Hour color",
+    "minute_color": "Minute / day color",
+    "day_color_end": "Day gradient end",
+    "show_date": "Show date",
+    "date_color": "Date color"
+  }
+}

@@ -1,0 +1,15 @@
+-- balanced — середина между smooth и snappy: всё укладывается в ~0.4 с, без перелётов.
+hl.curve("outQuart", { type = "bezier", points = { {0.25, 1}, {0.5, 1} } })
+hl.curve("outCubic", { type = "bezier", points = { {0.33, 1}, {0.68, 1} } })
+
+hl.animation({ leaf = "global",            enabled = true, speed = 3.5, bezier = "outQuart" })
+hl.animation({ leaf = "windows",           enabled = true, speed = 3.8, bezier = "outQuart", style = "slide" })
+hl.animation({ leaf = "windowsIn",         enabled = true, speed = 3.2, bezier = "outQuart", style = "popin 93%" })
+hl.animation({ leaf = "windowsOut",        enabled = true, speed = 2.1, bezier = "outCubic", style = "popin 93%" })
+hl.animation({ leaf = "windowsMove",       enabled = true, speed = 4,   bezier = "outQuart", style = "slide" })
+hl.animation({ leaf = "fade",              enabled = true, speed = 2.5, bezier = "outCubic" })
+hl.animation({ leaf = "fadeIn",            enabled = true, speed = 1.6, bezier = "outCubic" })
+hl.animation({ leaf = "fadeOut",           enabled = true, speed = 1.8, bezier = "outCubic" })
+hl.animation({ leaf = "border",            enabled = true, speed = 2.5, bezier = "outCubic" })
+hl.animation({ leaf = "workspaces",        enabled = true, speed = 4,   bezier = "outQuart", style = "slide" })
+hl.animation({ leaf = "specialWorkspace",  enabled = true, speed = 3.5, bezier = "outQuart", style = "slidevert" })

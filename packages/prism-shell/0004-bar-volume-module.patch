@@ -1,0 +1,241 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: dotfiles <dotfiles@localhost>
+Date: Sat, 5 Dec 2026 17:53:51 +0300
+Subject: [PATCH 4/4] bar: volume module
+
+---
+ crates/prism-common/src/config.rs    |  4 ++-
+ crates/prism-ui/src/desktop/bar.rs   | 38 +++++++++++++++++++++--
+ crates/prism-ui/src/desktop/panel.rs | 46 ++++++++++++++++++++++++++++
+ 3 files changed, 85 insertions(+), 3 deletions(-)
+
+diff --git a/crates/prism-common/src/config.rs b/crates/prism-common/src/config.rs
+index 58f9890..a4a402e 100644
+--- a/crates/prism-common/src/config.rs
++++ b/crates/prism-common/src/config.rs
+@@ -946,7 +946,7 @@ fn default_depth_threshold() -> u32 { 30 }
+ fn default_depth_feather() -> u32 { 8 }
+ 
+ /// Every module the bar can show: config id and the name shown in Settings.
+-pub const BAR_MODULES: [(&str, &str); 9] = [
++pub const BAR_MODULES: [(&str, &str); 10] = [
+     ("launcher", "Launcher"),
+     ("workspaces", "Workspaces"),
+     ("mpris", "Media Player"),
+@@ -954,6 +954,8 @@ pub const BAR_MODULES: [(&str, &str); 9] = [
+     ("sysmon", "System Monitor"),
+     ("updates", "Updates"),
+     ("tray", "System Tray"),
++    // dotfiles: the default output's volume (click: mute, wheel: louder / quieter).
++    ("volume", "Volume"),
+     ("notifications", "Notifications"),
+     ("power", "Power"),
+ ];
+diff --git a/crates/prism-ui/src/desktop/bar.rs b/crates/prism-ui/src/desktop/bar.rs
+index fe224dd..854034c 100644
+--- a/crates/prism-ui/src/desktop/bar.rs
++++ b/crates/prism-ui/src/desktop/bar.rs
+@@ -29,6 +29,8 @@ const ICON_POWER: &str = "M12 2v10 M18.4 6.6a9 9 0 1 1-12.77.04";
+ const ICON_CPU: &str = "M6 6h12v12H6Z M9 9h6v6H9Z M9 2v2 M15 2v2 M9 20v2 M15 20v2 M2 9h2 M2 15h2 M20 9h2 M20 15h2";
+ const ICON_MEMORY: &str = "M3 7h18v9H3Z M7 11v2 M12 11v2 M17 11v2 M6 16v3 M18 16v3";
+ const ICON_PACKAGE: &str = "M16.5 9.4 7.55 4.24M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16zM3.27 6.96 12 12.01l8.73-5.05M12 22.08V12";
++const ICON_SPEAKER: &str = "M11 5 6 9H2v6h4l5 4V5Z M15.5 8.5a5 5 0 0 1 0 7 M19 5a10 10 0 0 1 0 14";
++const ICON_MUTED: &str = "M11 5 6 9H2v6h4l5 4V5Z M22 9l-6 6 M16 9l6 6";
+ const ICON_TEMPERATURE: &str = "M14 14.76V5a2 2 0 0 0-4 0v9.76a4 4 0 1 0 4 0Z";
+ // Filled.
+ const ICON_PREVIOUS: &str = "M19 5v14L8 12Z M5 5h2v14H5Z";
+@@ -128,10 +130,17 @@ pub struct BarView<'a> {
+     pub media: Option<&'a MediaState>,
+     pub stats: Stats,
+     pub updates: Option<super::updates::Updates>,
++    /// dotfiles: the default output (node id, volume on wpctl's 0..1.5 scale, muted).
++    pub volume: Option<(u32, f64, bool)>,
+     pub now: &'a LocalTime,
+     pub hover: Option<PanelHit>,
+ }
+ 
++/// The Volume module's text: the level in percent, or "muted".
++fn volume_text(volume: f64, muted: bool) -> String {
++    if muted { "muted".to_string() } else { format!("{}%", (volume * 100.0).round() as i64) }
++}
++
+ pub fn is_vertical(cfg: &BarConfig) -> bool {
+     matches!(cfg.position.as_str(), "left" | "right")
+ }
+@@ -252,6 +261,11 @@ fn module_len(cr: *mut Cairo, id: &str, v: &BarView, vertical: bool, t: f64) ->
+             Some(_) if vertical => cell(t),
+             Some(n) => cell(t) + measure(cr, &n.to_string(), &font(v.look, 13.0, true, v.look.fg)).0.ceil() + 8.0,
+         },
++        "volume" => match v.volume {
++            None => 0.0,
++            Some(_) if vertical => cell(t),
++            Some((_, vol, muted)) => cell(t) + measure(cr, &volume_text(vol, muted), &font(v.look, 13.0, true, v.look.fg)).0.ceil() + 8.0,
++        },
+         "launcher" | "notifications" | "power" => cell(t),
+         _ => 0.0,
+     }
+@@ -584,6 +598,24 @@ fn draw_updates(cr: *mut Cairo, r: Rect, vertical: bool, t: f64, v: &BarView, st
+     hits.push((PanelHit::Updates, b));
+ }
+ 
++/// Speaker icon with the level (vertical: the icon only).
++fn draw_volume(cr: *mut Cairo, r: Rect, vertical: bool, t: f64, v: &BarView, st: &mut BarState, hits: &mut Vec<(PanelHit, Rect)>) {
++    let Some((_, vol, muted)) = v.volume else { return };
++    let level = st.fades.level(PanelHit::Volume, v.hover == Some(PanelHit::Volume), v.style);
++    let pad = centered(r, r.w.min(r.h));
++    let b = if vertical { pad } else { Rect { x: r.x, y: pad.y, w: r.w, h: pad.h } };
++    draw_hover(cr, b, level, v.look);
++    let size = cell(t);
++    let i = (size * 0.56).round();
++    let icon = if muted || vol <= 0.001 { ICON_MUTED } else { ICON_SPEAKER };
++    let ix = if vertical { b.x + (b.w - i) / 2.0 } else { r.x + (size - i) / 2.0 };
++    crate::svg::draw_path(cr, icon, ix, b.y + (b.h - i) / 2.0, i, v.look.fg, Some(2.0));
++    if !vertical {
++        draw_in_box(cr, &volume_text(vol, muted), &font(v.look, 13.0, true, v.look.fg), r.x + size - 2.0, r.y, r.w - size, r.h, Align::Start);
++    }
++    hits.push((PanelHit::Volume, b));
++}
++
+ fn draw_module(cr: *mut Cairo, id: &str, r: Rect, vertical: bool, t: f64, v: &BarView, st: &mut BarState, hits: &mut Vec<(PanelHit, Rect)>) {
+     match id {
+         "workspaces" => draw_workspaces(cr, r, vertical, t, v, st, hits),
+@@ -602,6 +634,7 @@ fn draw_module(cr: *mut Cairo, id: &str, r: Rect, vertical: bool, t: f64, v: &Ba
+         "notifications" => icon_button(cr, r, PanelHit::Notifications, ICON_BELL, false, v, st, hits),
+         "power" => icon_button(cr, r, PanelHit::Power, ICON_POWER, false, v, st, hits),
+         "updates" => draw_updates(cr, r, vertical, t, v, st, hits),
++        "volume" => draw_volume(cr, r, vertical, t, v, st, hits),
+         _ => {}
+     }
+ }
+@@ -788,6 +821,7 @@ pub fn draw_preview(cr: *mut Cairo, w: f64, h: f64, base: &BarConfig, style: &st
+         media: Some(&media),
+         stats: Stats { cpu: 12, memory: 41, temperature: Some(48) },
+         updates: None,
++        volume: Some((0, 0.45, false)),
+         now: &now,
+         hover: None,
+     };
+@@ -814,7 +848,7 @@ mod tests {
+             let mut c = cfg.bar.clone();
+             c.set_style(style);
+             c.position = "top".into();
+-            let view = BarView { cfg: &c, look: &look, style: &ui, workspaces: &workspaces, tray: &[], tray_icons: &[], media: Some(&media), stats: Stats { cpu: 12, memory: 41, temperature: Some(48) }, updates: None, now: &now, hover: None };
++            let view = BarView { cfg: &c, look: &look, style: &ui, workspaces: &workspaces, tray: &[], tray_icons: &[], media: Some(&media), stats: Stats { cpu: 12, memory: 41, temperature: Some(48) }, updates: None, volume: None, now: &now, hover: None };
+             let mut line = format!("{style:>14}:");
+             for case in ["rest", "glide", "event"] {
+                 let mut st = BarState::default();
+@@ -885,7 +919,7 @@ mod tests {
+                     c.set_style(style);
+                     c.position = position.into();
+                     c.workspace_hide_empty = false;
+-                    let view = BarView { cfg: &c, look: &look, style: &ui, workspaces: &workspaces, tray: &[], tray_icons: &[], media: Some(&media), stats: Stats { cpu: 12, memory: 41, temperature: Some(48) }, updates: None, now: &now, hover: None };
++                    let view = BarView { cfg: &c, look: &look, style: &ui, workspaces: &workspaces, tray: &[], tray_icons: &[], media: Some(&media), stats: Stats { cpu: 12, memory: 41, temperature: Some(48) }, updates: None, volume: None, now: &now, hover: None };
+                     let mut st = BarState::default();
+                     st.events.fixed = event;
+                     if gliding {
+diff --git a/crates/prism-ui/src/desktop/panel.rs b/crates/prism-ui/src/desktop/panel.rs
+index cde6436..2240c6a 100644
+--- a/crates/prism-ui/src/desktop/panel.rs
++++ b/crates/prism-ui/src/desktop/panel.rs
+@@ -33,6 +33,16 @@ const STRIP_MIN: f64 = 320.0;
+ const SLIDE_STEP: Duration = Duration::from_millis(7);
+ /// Wheel movement per workspace.
+ const WHEEL_STEP: f64 = 15.0;
++/// dotfiles: volume change per wheel step over the Volume module.
++const VOLUME_STEP: f64 = 0.05;
++
++/// dotfiles: the bar's Volume module follows PipeWire through pw_watch (started once).
++static VOLUME_WATCH: std::sync::Once = std::sync::Once::new();
++
++/// dotfiles: the default output: node id, volume (0..1.5) and mute.
++fn default_sink_volume() -> Option<(u32, f64, bool)> {
++    crate::pw_watch::audio().sinks.iter().find(|d| d.is_default).map(|d| (d.id, d.volume, d.muted))
++}
+ 
+ const BTN_LEFT: u32 = 0x110;
+ const BTN_RIGHT: u32 = 0x111;
+@@ -63,6 +73,8 @@ pub enum PanelHit {
+     Updates,
+     /// The bar's clock: the Calendar card.
+     Clock,
++    /// dotfiles: the bar's Volume module.
++    Volume,
+     DockItem(usize),
+ }
+ 
+@@ -149,6 +161,8 @@ pub struct Panels {
+     clients_seen: u64,
+     catalog_seen: u64,
+     stats_seen: u64,
++    /// dotfiles: the volume last drawn by the Volume module.
++    volume_seen: Option<(u32, f64, bool)>,
+ }
+ 
+ impl Desk {
+@@ -224,6 +238,10 @@ impl Desk {
+             sysmon::start(self.waker.clone());
+         }
+         sysmon::set_wanted(wants_stats);
++        if bar_on && self.config.bar.section_of("volume").is_some() {
++            let waker = self.waker.clone();
++            VOLUME_WATCH.call_once(move || crate::pw_watch::start(waker));
++        }
+         let wants_updates = bar_on && self.config.bar.section_of("updates").is_some();
+         let c = &self.config;
+         super::updates::configure(wants_updates || c.update_notifications || c.updates_tray, c.update_notifications, c.bar.updates_interval_hours, &self.waker);
+@@ -456,6 +474,7 @@ impl Desk {
+             media: self.media.as_ref(),
+             stats: sysmon::snapshot(),
+             updates: super::updates::snapshot(),
++            volume: if self.config.bar.section_of("volume").is_some() { default_sink_volume() } else { None },
+             now: &now,
+             hover: self.panels.hover,
+         };
+@@ -528,6 +547,13 @@ impl Desk {
+                 self.panels.stats_seen = stats;
+                 self.mark_panel(PanelId::Bar, qh);
+             }
++            if self.config.bar.section_of("volume").is_some() {
++                let volume = default_sink_volume();
++                if volume != self.panels.volume_seen {
++                    self.panels.volume_seen = volume;
++                    self.mark_panel(PanelId::Bar, qh);
++                }
++            }
+             if bar::clock_ticks(&self.config.bar) {
+                 next = Some(1000 - now.millis as i32 + 15);
+             }
+@@ -662,6 +688,11 @@ impl Desk {
+             PanelHit::MediaPrev if button == BTN_LEFT => self.media_cmd("Previous"),
+             PanelHit::MediaPlay if button == BTN_LEFT => self.media_cmd("PlayPause"),
+             PanelHit::MediaNext if button == BTN_LEFT => self.media_cmd("Next"),
++            PanelHit::Volume if button == BTN_LEFT => {
++                if let Some((id, _, muted)) = default_sink_volume() {
++                    crate::pw_watch::set_mute(&[id], !muted);
++                }
++            }
+             PanelHit::Tray(k) => {
+                 if let Some(r) = rect {
+                     self.menu_beside = self.panel_side(id);
+@@ -686,6 +717,21 @@ impl Desk {
+ 
+     /// Wheel over the workspaces: the next or previous one.
+     pub(super) fn panel_scroll(&mut self, value: f64) {
++        // dotfiles: wheel over the Volume module: up louder, down quieter (up to 100 %).
++        if self.panels.hover == Some(PanelHit::Volume) {
++            let st = &mut self.panels.bar_state;
++            st.wheel += value;
++            if st.wheel.abs() < WHEEL_STEP {
++                return;
++            }
++            let down = st.wheel > 0.0;
++            st.wheel = 0.0;
++            if let Some((id, vol, _)) = default_sink_volume() {
++                let to = if down { vol - VOLUME_STEP } else { vol + VOLUME_STEP };
++                crate::pw_watch::set_volume(&[id], to.clamp(0.0, 1.0));
++            }
++            return;
++        }
+         if !matches!(self.panels.hover, Some(PanelHit::Workspace(_))) {
+             return;
+         }

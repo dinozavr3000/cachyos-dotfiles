@@ -1,0 +1,25 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: dotfiles <dotfiles@localhost>
+Date: Sat, 5 Dec 2026 18:19:13 +0300
+Subject: [PATCH 2/2] privacy: sink monitor captures are not the microphone
+
+---
+ crates/prism-ui/src/pw_watch.rs | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/crates/prism-ui/src/pw_watch.rs b/crates/prism-ui/src/pw_watch.rs
+index cabefdc..a7af9cd 100644
+--- a/crates/prism-ui/src/pw_watch.rs
++++ b/crates/prism-ui/src/pw_watch.rs
+@@ -268,7 +268,10 @@ fn streams(objects: &HashMap<u64, Value>) -> Vec<Stream> {
+                 .map(|lin| lin.cbrt())
+                 .unwrap_or(1.0);
+             let muted = p.and_then(|p| p.get("mute")).and_then(Value::as_bool).unwrap_or(false);
+-            let monitor = s("stream.capture.sink") == "true" || s("target.object").ends_with(".monitor");
++            // dotfiles: pw-dump gives stream.capture.sink as a JSON boolean, not a string, so
++            // sink monitor captures (cava, recorders) were taken for the microphone.
++            let capture_sink = props.get("stream.capture.sink").is_some_and(|v| v.as_bool() == Some(true) || v.as_str() == Some("true"));
++            let monitor = capture_sink || s("target.object").ends_with(".monitor");
+             let id = o.get("id")?.as_u64()? as u32;
+             Some(Stream {
+                 id,

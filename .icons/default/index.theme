@@ -1,0 +1,4 @@
+[Icon Theme]
+Name=Default
+Comment=Курсор по умолчанию для X11/XWayland-приложений (Spotify и т.п.)
+Inherits=Bibata-Modern-Classic

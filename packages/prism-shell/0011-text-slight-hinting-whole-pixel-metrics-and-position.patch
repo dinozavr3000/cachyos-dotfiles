@@ -1,0 +1,96 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: dotfiles <dotfiles@localhost>
+Date: Sat, 5 Dec 2026 18:45:31 +0300
+Subject: [PATCH] text: slight hinting, whole-pixel metrics and positions
+
+---
+ crates/prism-ui/src/cairo_backend.rs | 36 ++++++++++++++++++++++++----
+ crates/prism-ui/src/desktop/text.rs  |  2 +-
+ 2 files changed, 33 insertions(+), 5 deletions(-)
+
+diff --git a/crates/prism-ui/src/cairo_backend.rs b/crates/prism-ui/src/cairo_backend.rs
+index 43eabbc..d70e41f 100644
+--- a/crates/prism-ui/src/cairo_backend.rs
++++ b/crates/prism-ui/src/cairo_backend.rs
+@@ -565,12 +565,40 @@ thread_local! {
+ fn pango_context() -> *mut c_void {
+     PANGO_CONTEXT.with(|c| {
+         if c.get().is_null() {
+-            c.set(unsafe { pango_font_map_create_context(pango_cairo_font_map_get_default()) });
++            let ctx = unsafe { pango_font_map_create_context(pango_cairo_font_map_get_default()) };
++            set_default_font_options(ctx);
++            c.set(ctx);
+         }
+         c.get()
+     })
+ }
+ 
++/// dotfiles: text is hinted (slight, as fontconfig asks) with whole-pixel glyph advances;
++/// unhinted metrics left small UI text (13 px in the bar) soft at fractional positions.
++fn set_default_font_options(ctx: *mut c_void) {
++    const HINT_STYLE_SLIGHT: i32 = 2;
++    const HINT_METRICS_ON: i32 = 2;
++    unsafe {
++        let options = cairo_font_options_create();
++        cairo_font_options_set_hint_style(options, HINT_STYLE_SLIGHT);
++        cairo_font_options_set_hint_metrics(options, HINT_METRICS_ON);
++        pango_cairo_context_set_font_options(ctx, options);
++        cairo_font_options_destroy(options);
++    }
++}
++
++/// dotfiles: move to (x, y) rounded to a whole device pixel, so text sits on the pixel grid.
++pub fn move_to_pixel(cr: *mut Cairo, x: f64, y: f64) {
++    unsafe {
++        let (mut dx, mut dy) = (x, y);
++        cairo_user_to_device(cr, &mut dx, &mut dy);
++        dx = dx.round();
++        dy = dy.round();
++        cairo_device_to_user(cr, &mut dx, &mut dy);
++        cairo_move_to(cr, dx, dy);
++    }
++}
++
+ /// Runs `f` with text fully hinted and placed on whole pixels: pixel fonts drawn at their
+ /// design size come out with every pixel either covered or not.
+ pub fn with_crisp_text<R>(f: impl FnOnce() -> R) -> R {
+@@ -585,7 +613,7 @@ pub fn with_crisp_text<R>(f: impl FnOnce() -> R) -> R {
+         cairo_font_options_destroy(options);
+     }
+     let r = f();
+-    unsafe { pango_cairo_context_set_font_options(ctx, std::ptr::null()) };
++    set_default_font_options(ctx);
+     r
+ }
+ 
+@@ -802,7 +830,7 @@ pub fn draw_pango_text(
+         }
+ 
+         cairo_save(cr);
+-        cairo_move_to(cr, x, y);
++        move_to_pixel(cr, x, y);
+         cairo_set_source_rgba(cr, color.0, color.1, color.2, color.3);
+         pango_cairo_show_layout(cr, layout);
+         cairo_restore(cr);
+@@ -966,7 +994,7 @@ pub fn draw_pango_text_wrapped(
+         pango_layout_get_pixel_size(layout, &mut pw, &mut ph);
+ 
+         cairo_save(cr);
+-        cairo_move_to(cr, x, y);
++        move_to_pixel(cr, x, y);
+         cairo_set_source_rgba(cr, color.0, color.1, color.2, color.3);
+         pango_cairo_show_layout(cr, layout);
+         cairo_restore(cr);
+diff --git a/crates/prism-ui/src/desktop/text.rs b/crates/prism-ui/src/desktop/text.rs
+index 1288231..c5529c1 100644
+--- a/crates/prism-ui/src/desktop/text.rs
++++ b/crates/prism-ui/src/desktop/text.rs
+@@ -71,7 +71,7 @@ pub fn draw_in_box(cr: *mut Cairo, text: &str, st: &TextStyle, bx: f64, by: f64,
+         };
+         let y = by + (bh - h) / 2.0;
+         cairo_set_source_rgba(cr, st.color.0, st.color.1, st.color.2, st.color.3);
+-        cairo_move_to(cr, x, y);
++        crate::cairo_backend::move_to_pixel(cr, x, y);
+         pango_cairo_show_layout(cr, layout);
+         g_object_unref(layout as *mut std::ffi::c_void);
+         (x, y, w, h)

@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: dotfiles <dotfiles@localhost>
+Date: Sat, 5 Dec 2026 19:20:47 +0300
+Subject: [PATCH] clipboard: three times faster animations
+
+---
+ crates/prism-ui/src/main.rs | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/crates/prism-ui/src/main.rs b/crates/prism-ui/src/main.rs
+index fd2633b..f322205 100644
+--- a/crates/prism-ui/src/main.rs
++++ b/crates/prism-ui/src/main.rs
+@@ -2025,7 +2025,11 @@ impl Overlay {
+             (None, None)
+         };
+ 
+-        let style = Style::new(&cfg, &theme);
++        let mut style = Style::new(&cfg, &theme);
++        // dotfiles: the clipboard opens and moves quickly (the default springs felt sluggish).
++        if matches!(mode, UiMode::Clipboard) {
++            style.animation_speed = 3.0;
++        }
+         cairo_backend::set_global_font(&style.font_family);
+         let transition = match &mode {
+             UiMode::NotificationCenter => Some(Transition::enter(

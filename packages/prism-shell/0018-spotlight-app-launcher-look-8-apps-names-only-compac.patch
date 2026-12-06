@@ -1,0 +1,69 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: dotfiles <dotfiles@localhost>
+Date: Sat, 5 Dec 2026 19:21:04 +0300
+Subject: [PATCH] spotlight: app launcher look (8 apps, names only, compact
+ rows)
+
+---
+ crates/prism-ui/src/spotlight.rs | 23 ++++++++++++++++-------
+ 1 file changed, 16 insertions(+), 7 deletions(-)
+
+diff --git a/crates/prism-ui/src/spotlight.rs b/crates/prism-ui/src/spotlight.rs
+index 45535a0..ddbb7a2 100644
+--- a/crates/prism-ui/src/spotlight.rs
++++ b/crates/prism-ui/src/spotlight.rs
+@@ -20,13 +20,16 @@ use crate::ui::{Glide, Scroller, SpringValue, Style};
+ use crate::waker::Waker;
+ 
+ pub const CARD_W: f64 = 680.0;
+-pub const TOP: f64 = 140.0;
++// dotfiles: below the desktop clock (it ends at y 330).
++pub const TOP: f64 = 360.0;
+ const HEADER_H: f64 = 60.0;
+-const ROW_H: f64 = 50.0;
++// dotfiles: compact rows (names without icons).
++const ROW_H: f64 = 40.0;
+ const ROW_GAP: f64 = 2.0;
+ const SECTION_H: f64 = 26.0;
+ const MAX_H: f64 = 480.0;
+-const MAX_APPS: usize = 5;
++// dotfiles: Spotlight is the app launcher here, so it lists more apps.
++const MAX_APPS: usize = 8;
+ const DEBOUNCE: Duration = Duration::from_millis(150);
+ /// Theme.animFast: the card's height Behavior.
+ /// Card height spring (response s, damping): quick, no overshoot (the surface resizes with it).
+@@ -382,7 +385,8 @@ impl SpotlightView {
+             cb::draw_pango_text(cr, right, card.y + ((HEADER_H - sh as f64) / 2.0).round(), "searching…", sf, primary, None);
+         }
+         let tx = bx + 20.0 + 12.0;
+-        draw_query(cr, &self.query, "Search apps, folders, and files…", tx, card.y + 18.0, right - 12.0 - tx, 24.0, "Inter, Sans 18px", cb::hex_to_rgba(&theme.on_surface, 1.0), sv_text);
++        let hint = if self.config.search_enable_files || self.config.search_enable_folders { "Search apps, folders, and files…" } else { "Search apps…" };
++        draw_query(cr, &self.query, hint, tx, card.y + 18.0, right - 12.0 - tx, 24.0, "Inter, Sans 18px", cb::hex_to_rgba(&theme.on_surface, 1.0), sv_text);
+ 
+         self.rows.clear();
+         if !self.q().is_empty() {
+@@ -413,7 +417,7 @@ impl SpotlightView {
+                 {
+                     let (a, dy) = crate::ui::stagger(0);
+                     let a = if self.stale(self.selected) { 0.45 * a } else { a };
+-                    cb::fill_rounded_rect(cr, self.list.x + 1.0, hl.0 + dy + 1.0, self.list.w - 2.0, hh - 2.0, 12.0, (fg.0, fg.1, fg.2, 0.85 * a));
++                    cb::fill_rounded_rect(cr, self.list.x + 1.0, hl.0 + dy + 1.0, self.list.w - 2.0, hh - 2.0, 8.0, (fg.0, fg.1, fg.2, 0.85 * a));
+                 }
+                 let mut y = self.list.y - scroll;
+                 let mut vis = 0usize;
+@@ -462,8 +466,13 @@ impl SpotlightView {
+             Kind::App(_) => "application-x-executable",
+             Kind::Answer(_) => "system-search",
+         };
+-        draw_icon_soon(cr, &item.icon, fallback, row.x + 12.0, row.y + 11.0, 28.0);
+-        let tx = row.x + 12.0 + 28.0 + 12.0;
++        // dotfiles: apps are listed by name only; folders and files keep their icons.
++        let tx = if matches!(item.kind, Kind::App(_)) {
++            row.x + 14.0
++        } else {
++            draw_icon_soon(cr, &item.icon, fallback, row.x + 12.0, row.y + (ROW_H - 24.0) / 2.0, 24.0);
++            row.x + 12.0 + 24.0 + 12.0
++        };
+         let mut right = row.x + row.w - 12.0;
+         if i == self.selected {
+             let hint = if stale {
