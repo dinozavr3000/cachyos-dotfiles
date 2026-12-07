@@ -25,7 +25,7 @@ import tty
 CACHE = os.path.expanduser("~/.cache/eyefetch")
 COLS, ROWS = 64, 24        # размер глаза в символах: подгоняется под ширину терминала и высоту вывода fastfetch
 CELL_ASPECT = 0.48         # ширина символа / высота символа (уточняется по реальному размеру окна)
-MAX_COLS, MIN_COLS = 72, 28
+MAX_COLS, MIN_COLS = 72, 20
 RAMP = " .,:;!/|\\~+-=?*#%@MW&8$"
 TEX = 128
 
@@ -352,7 +352,14 @@ def main():
         return
     ROWS = max(len(info), 18)
     info += [""] * (ROWS - len(info))
-    eye = Eye(COLS, ROWS, a.theme)
+    # В узком окне глаз упирается в ширину: рисуем его в меньшем числе строк и центрируем по вертикали,
+    # иначе вокруг маленького глаза остаётся высокая полоса «чернил»
+    eye_rows = min(ROWS, max(8, int(COLS * CELL_ASPECT / 1.62)))
+    pad_top = (ROWS - eye_rows) // 2
+    blank = " " * COLS
+    eye = Eye(COLS, eye_rows, a.theme)
+    _render = eye.render
+    eye.render = lambda: [blank] * pad_top + _render() + [blank] * (ROWS - eye_rows - pad_top)
 
     def frame(lines):
         return "\n".join(f" {l}   {i}" for l, i in zip(lines, info))
