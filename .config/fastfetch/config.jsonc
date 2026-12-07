@@ -1,0 +1,45 @@
+// fastfetch: информация в рамках (железо / софт / рабочий стол / время).
+// Слева — глаз: статичный кадр из ~/.cache/eyefetch/logo.txt (его сохраняет eyefetch).
+// Анимированная версия: команда eyefetch (alias ff) — глаз моргает и следит за курсором.
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "type": "file-raw",
+    "source": "~/.cache/eyefetch/logo.txt",
+    "padding": { "top": 0, "left": 1, "right": 3 }
+  },
+  "display": {
+    "separator": "  ",
+    "color": { "keys": "blue", "title": "blue" },
+    "size": { "binaryPrefix": "jedec" },
+    "bar": { "char": { "elapsed": "■", "total": "·" }, "width": 10 },
+    "percent": { "type": ["num", "bar"], "color": { "green": "green", "yellow": "yellow", "red": "red" } }
+  },
+  "modules": [
+    { "type": "custom", "format": "{#blue}╭──────────────{#bright_white} Hardware {#blue}──────────────╮" },
+    { "type": "board",  "key": "│ 󰌢 PC       ",    "keyColor": "blue", "format": "{name}" },
+    { "type": "cpu",    "key": "│ 󰻠 CPU      ",   "keyColor": "blue", "format": "{name} ({cores-logical})" },
+    { "type": "gpu",    "key": "│ 󰍛 GPU      ",   "keyColor": "blue", "format": "{name}" },
+    { "type": "memory", "key": "│  RAM       ",   "keyColor": "blue" },
+    { "type": "disk",   "key": "│ 󰋊 Disk     ",  "keyColor": "blue", "folders": "/", "format": "{size-used} / {size-total} {size-percentage-bar} {filesystem}" },
+    { "type": "custom", "format": "{#cyan}├──────────────{#bright_white} Software {#cyan}──────────────┤" },
+    { "type": "os",       "key": "│ 󰣇 OS       ",      "keyColor": "cyan", "format": "{pretty-name} {arch}" },
+    { "type": "kernel",   "key": "│  Kernel    ",  "keyColor": "cyan", "format": "{release}" },
+    { "type": "packages", "key": "│ 󰏖 Packages ","keyColor": "cyan" },
+    { "type": "shell",    "key": "│  Shell     ",   "keyColor": "cyan" },
+    { "type": "terminal", "key": "│  Terminal  ","keyColor": "cyan" },
+    { "type": "custom", "format": "{#magenta}├──────────────{#bright_white} Desktop {#magenta}───────────────┤" },
+    { "type": "wm",       "key": "│  WM        ",      "keyColor": "magenta", "format": "{pretty-name} {version} ({protocol-name})" },
+    { "type": "command",  "key": "│ 󰕮 Shell UI ", "keyColor": "magenta", "text": "noctalia --version 2>/dev/null | sed 's/^noctalia v\\([^ ]*\\).*/Noctalia \\1/'" },
+    { "type": "cursor",   "key": "│ 󰇀 Cursor   ",  "keyColor": "magenta" },
+    { "type": "terminalfont", "key": "│  Font      ",  "keyColor": "magenta" },
+    { "type": "display",  "key": "│ 󰍹 Display  ", "keyColor": "magenta", "compactType": "original-with-refresh-rate" },
+    { "type": "custom", "format": "{#yellow}├────────────{#bright_white} Uptime / Age {#yellow}────────────┤" },
+    { "type": "command",  "key": "│ 󱦟 OS Age   ",  "keyColor": "yellow", "text": "b=$(stat -c %W /); n=$(date +%s); echo \"$(( (n - b) / 86400 )) days\"" },
+    { "type": "uptime",   "key": "│ 󰅐 Uptime   ",  "keyColor": "yellow" },
+    { "type": "datetime", "key": "│ 󰃰 Time     ",    "keyColor": "yellow", "format": "{year}-{month-pretty}-{day-pretty} {hour-pretty}:{minute-pretty}:{second-pretty}" },
+    { "type": "custom", "format": "{#yellow}╰──────────────────────────────────────╯" },
+    "break",
+    { "type": "colors", "symbol": "circle", "paddingLeft": 2 }
+  ]
+}

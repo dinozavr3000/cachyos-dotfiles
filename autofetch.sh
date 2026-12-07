@@ -38,6 +38,7 @@ echo "autofetch:"
 sync_dir  "$CONFIG_DIR/kitty"   .config/kitty
 sync_file "$HOME/.zshrc"        .zshrc
 sync_file "$HOME/.p10k.zsh"     .p10k.zsh
+sync_dir  "$CONFIG_DIR/fastfetch" .config/fastfetch   # fastfetch + eyefetch (живой глаз)
 
 # Шаг 2 — оболочка Noctalia: настройки (бар, лаунчер, виджеты, локскрин, ...) и палитра pastel.
 # Темы для kitty, GTK, btop, cava, KDE/Qt и Hyprland Noctalia генерирует сама из этой палитры.

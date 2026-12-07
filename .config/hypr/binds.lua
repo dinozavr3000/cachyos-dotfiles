@@ -82,6 +82,6 @@ hl.bind("SUPER + SHIFT + N",   hl.dsp.exec_cmd("killall Throne"))   -- Закр�
 -- 7. Скрипты и утилиты ---------------------------------------------------------------------------
 hl.bind("SUPER + CONTROL + U", hl.dsp.exec_cmd(v.terminal .. " --hold topgrade"))                         -- Обновить всё: pacman/AUR, cargo, npm, oh-my-zsh… (topgrade)
 hl.bind("SUPER + CONTROL + C", hl.dsp.exec_cmd(v.terminal .. " --hold zsh -c 'cd " .. v.hypr .. "; vim ./'")) -- Конфиг Hyprland
-hl.bind("SUPER + CONTROL + I", hl.dsp.exec_cmd(v.terminal .. " --hold fastfetch"))                            -- Fastfetch
+hl.bind("SUPER + CONTROL + I", hl.dsp.exec_cmd(v.terminal .. " --hold zsh -c 'python3 ~/.config/fastfetch/eyefetch.py --info <(fastfetch --logo none --pipe false)'"))  -- Fastfetch с живым глазом (любая клавиша — остановить)
 hl.bind("SUPER + Print",       hl.dsp.exec_cmd("grim -g \"$(slurp -d -b 000000b0 -c 76946a -B 1f1f28)\" - | satty --filename - --fullscreen --output-filename ~/Pictures/Screenshots/satty-$(date '+%Y%m%d-%H%M%S').png")) -- Скриншот с разметкой (satty)
 hl.bind("SUPER + SHIFT + P",   hl.dsp.exec_cmd("hyprpicker -a"))                                              -- Пипетка: HEX цвета под курсором -> буфер обмена

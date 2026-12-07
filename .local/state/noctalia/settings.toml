@@ -20,6 +20,7 @@ radius_top_left = 8
 radius_top_right = 8
 shadow = false
 start = [ "workspaces" ]
+thickness = 29
 
 [control_center]
 hidden_tabs = [ "monitor", "power", "bluetooth" ]

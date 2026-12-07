@@ -21,8 +21,8 @@ PACKAGES=(
   # Нужны конфигам и плагинам (часы, лента обоев, караоке, скриншоты, запись экрана)
   python python-cairo python-gobject pango imagemagick rsync curl systemd
   grim slurp satty hyprpicker wl-clipboard gpu-screen-recorder
-  # Шрифты и курсор
-  noto-fonts bibata-cursor-theme-bin
+  # Шрифты (интерфейс, терминал с иконками, караоке)
+  noto-fonts ttf-jetbrains-mono-nerd inter-font
   # Приложения из биндов
   thunar firefox btop fastfetch vim topgrade-bin prismlauncher telegram-desktop throne
 )
@@ -35,6 +35,8 @@ if (( INSTALL_PACKAGES )); then
     sudo pacman -S --needed --noconfirm paru || {
       echo "paru не найден в репозиториях: поставь его из AUR и перезапусти скрипт"; exit 1; }
   fi
+  # Курсор Bibata из репозитория CachyOS; если он уже стоит (например, bibata-cursor-theme-bin) — не трогаем
+  [[ -d /usr/share/icons/Bibata-Modern-Classic ]] || PACKAGES+=(bibata-cursor-theme)
   paru -S --needed "${PACKAGES[@]}"
 fi
 
@@ -58,6 +60,7 @@ install_path() {
 step "Конфиги (бэкап: $BACKUP)"
 install_path .config/hypr                       "$HOME/.config/hypr"
 install_path .config/kitty                      "$HOME/.config/kitty"
+install_path .config/fastfetch                  "$HOME/.config/fastfetch"
 install_path .config/noctalia                   "$HOME/.config/noctalia"
 install_path .config/btop/btop.conf             "$HOME/.config/btop/btop.conf"
 install_path .config/gtk-3.0                    "$HOME/.config/gtk-3.0"
@@ -74,10 +77,18 @@ install_path Wallpapers                         "$HOME/Pictures/Wallpapers"
 if [[ "$HOME" != "$REPO_HOME" ]]; then
   sed -i "s|$REPO_HOME/|$HOME/|g" "$HOME/.local/state/noctalia/settings.toml"
 fi
-chmod +x "$HOME/.config/hypr/scripts/"*.sh 2>/dev/null || true
+chmod +x "$HOME/.config/hypr/scripts/"* "$HOME/.config/fastfetch/eyefetch.py" 2>/dev/null || true
+# Статичный кадр глаза — логотип для обычного fastfetch (живой глаз: ff или Super+Ctrl+I)
+python3 "$HOME/.config/fastfetch/eyefetch.py" --static >/dev/null 2>&1 || true
 
-step "Шрифты и shell"
+step "Шрифты, курсор и shell"
 fc-cache -f >/dev/null
+if [[ -d /usr/share/icons/Bibata-Modern-Classic || -d "$HOME/.local/share/icons/Bibata-Modern-Classic" ]]; then
+  gsettings set org.gnome.desktop.interface cursor-theme Bibata-Modern-Classic 2>/dev/null || true
+  gsettings set org.gnome.desktop.interface cursor-size 24 2>/dev/null || true
+else
+  echo "  ! курсор Bibata не установлен: paru -S bibata-cursor-theme (иначе будет курсор-капля Hyprland)"
+fi
 command -v pkgfile >/dev/null && sudo pkgfile -u >/dev/null 2>&1 || true
 if [[ "$(getent passwd "$USER" | cut -d: -f7)" != "$(command -v zsh)" ]]; then
   chsh -s "$(command -v zsh)" || echo "  ! не удалось сменить shell: выполни chsh -s $(command -v zsh) сам"
@@ -85,4 +96,5 @@ fi
 
 step "Готово"
 echo "Перезайди в систему и выбери сессию Hyprland."
-echo "Проверь монитор в ~/.config/hypr/monitor.lua (сейчас там 2560x1440@165)."
+echo "Монитор и виджеты подстроятся сами: любой монитор запускается в родном разрешении"
+echo "с максимальной частотой, виджеты Noctalia переносятся на него при первом запуске."

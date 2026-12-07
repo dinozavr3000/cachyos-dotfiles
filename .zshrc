@@ -193,3 +193,7 @@ source /usr/share/doc/pkgfile/command-not-found.zsh
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
 
 export FZF_BASE=/usr/share/fzf
+# eyefetch: fastfetch с живым ASCII-глазом слева (следит за курсором, моргает).
+# Анимация идёт 30 с или до нажатия любой клавиши; обычный fastfetch показывает последний кадр.
+eyefetch() { python3 ~/.config/fastfetch/eyefetch.py --info <(fastfetch --logo none --pipe false) "$@" }
+alias ff='eyefetch'
