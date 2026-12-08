@@ -1,0 +1,6 @@
+{
+  "settings": {
+    "show_icon": "Show app icon",
+    "empty_label": "Text when nothing is focused (empty = hide)"
+  }
+}

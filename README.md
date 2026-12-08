@@ -28,7 +28,7 @@ What you may want to change by hand:
 | Path | What |
 |---|---|
 | `.config/hypr` | Hyprland (Lua): binds, animation presets (`scripts/anim-preset.sh`), rules |
-| `.config/noctalia` | `pastel` palette and custom plugins: stacked clock, karaoke lyrics, wallpaper strip |
+| `.config/noctalia` | `pastel` palette, bar icons and custom plugins: stacked clock, karaoke lyrics, wallpaper strip, focused app name |
 | `.local/state/noctalia/settings.toml` | Noctalia settings: bar, widgets, lockscreen |
 | `.config/fastfetch` | boxed fastfetch + `eyefetch`: a live ASCII eye next to it (port of [asciieye](https://github.com/excepterr/asciieye), MIT) |
 | `.config/kitty`, `.zshrc`, `.p10k.zsh` | terminal and shell |

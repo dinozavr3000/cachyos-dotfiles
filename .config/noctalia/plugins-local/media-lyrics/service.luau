@@ -378,10 +378,10 @@ local function tryWordUpgrade(artist, title, album, durationSec, key, gen, shown
           durationSec = durationSec }, type(track) == "table" and track or {}) then
       return
     end
-    local lrc = lyrics_lib.wordRowsToLrc(data.lines)
-    if lrc == "" or not lrc:find("<%d+:%d%d") then return end
-    if not lyrics_lib.textLooksSame(shownSynced, lrc) then return end
-    if acceptLyrics("lrcmux", lrc, "", key) then
+    -- [alex] keep the shown text (LRCLIB/NetEase), borrow only the word times
+    local ok, lrc = pcall(lyrics_lib.mergeWordTimes, shownSynced, data.lines)
+    if not ok or not lrc then return end
+    if acceptLyrics("LRCLIB + lrcmux", lrc, "", key) then
       cacheLyrics(artist, title, lrc, "")
     end
   end)

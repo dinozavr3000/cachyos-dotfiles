@@ -586,6 +586,117 @@ function lib.yrcToLrc(yrc)
   return table.concat(out, "\n", 1, n)
 end
 
+-- [alex] Text from a line-timed source (LRCLIB: the same words Spotify shows) +
+-- word times from lrcmux. lrcmux text cannot be shown as is: KuGou splits words
+-- into syllables after accented letters ("má s", "Des pa cito") and sometimes
+-- serves another recording (Despacito without the Daddy Yankee verse, every
+-- line after 1:45 off). Each LRCLIB word is looked up in the lrcmux letter
+-- stream: it must start at an lrcmux token and fall inside its own line's time
+-- window, so a missing verse just stays line-timed instead of borrowing times
+-- from somewhere else. Returns enhanced LRC, or nil when too little matched.
+local function lettersOf(s)
+  local out, n = {}, 0
+  for i = 1, #s do
+    local b = string.byte(s, i)
+    if b >= 128 or (b >= 48 and b <= 57) or (b >= 97 and b <= 122) then
+      n = n + 1; out[n] = b
+    elseif b >= 65 and b <= 90 then
+      n = n + 1; out[n] = b + 32
+    end
+  end
+  return out, n
+end
+
+function lib.mergeWordTimes(syncedLrc, muxRows)
+  if type(muxRows) ~= "table" or type(syncedLrc) ~= "string" then return nil end
+  -- lrcmux letter stream: letter byte, time (s) of its token, token-start flag
+  local L, T, B, n = {}, {}, {}, 0
+  for _, row in ipairs(muxRows) do
+    if type(row.words) == "table" then
+      for _, w in ipairs(row.words) do
+        local ls, ln = lettersOf(tostring(w.text or ""))
+        local t = (tonumber(w.start) or 0) / 1000
+        for i = 1, ln do
+          n = n + 1; L[n] = ls[i]; T[n] = t; B[n] = (i == 1)
+        end
+      end
+    end
+  end
+  if n == 0 then return nil end
+
+  -- LRCLIB lines (synced only; untimed lines make the whole thing pointless)
+  local lines = {}
+  for raw in (syncedLrc .. "\n"):gmatch("([^\r\n]*)\r?\n") do
+    local ts, np = readTimestamp(raw, 1)
+    if ts then
+      local text = trim(raw:sub(np))
+      if text ~= "" and not text:find("<%d+:%d%d") then lines[#lines + 1] = { t = ts, text = text } end
+    end
+  end
+  if #lines == 0 then return nil end
+
+  local out, j = {}, 1
+  local totalWords, timedWords = 0, 0
+  for li, line in ipairs(lines) do
+    local lo = line.t - 2.0
+    local hi = (lines[li + 1] and lines[li + 1].t or line.t + 10) + 1.0
+    local words = {}
+    for w in line.text:gmatch("%S+") do words[#words + 1] = w end
+    local times, got = {}, 0
+    -- don't let the pointer lag behind this line's window
+    while j <= n and T[j] < lo do j = j + 1 end
+    for wi, w in ipairs(words) do
+      local ls, ln = lettersOf(w)
+      if ln > 0 then
+        local k = j
+        local found = nil
+        while k <= n and T[k] <= hi do
+          if B[k] and L[k] == ls[1] and k + ln - 1 <= n then
+            local ok = true
+            for q = 2, ln do
+              if L[k + q - 1] ~= ls[q] then ok = false; break end
+            end
+            if ok then found = k; break end
+          end
+          k = k + 1
+        end
+        if found then
+          times[wi] = T[found]; got = got + 1; j = found + ln
+        end
+      end
+    end
+    totalWords = totalWords + #words
+    if #words > 0 and got / #words >= 0.6 then
+      timedWords = timedWords + got
+      -- fill gaps: words without a time get one between their neighbours
+      local lineEnd = lines[li + 1] and lines[li + 1].t or (line.t + 5)
+      local last = line.t
+      for wi = 1, #words do
+        if not times[wi] then
+          local nextT, nk = nil, nil
+          for q = wi + 1, #words do if times[q] then nextT, nk = times[q], q; break end end
+          local stop = nextT or lineEnd
+          local span = (nk or (#words + 1)) - wi + 1
+          times[wi] = last + (stop - last) / span
+        end
+        if times[wi] < last then times[wi] = last end
+        last = times[wi]
+      end
+      local start = math.min(line.t, times[1])
+      local parts = {}
+      for wi, w in ipairs(words) do
+        parts[wi] = lrcTime(times[wi] * 1000, "<", ">") .. w
+      end
+      out[#out + 1] = lrcTime(start * 1000, "[", "]") .. table.concat(parts, " ")
+    else
+      out[#out + 1] = lrcTime(line.t * 1000, "[", "]") .. line.text
+    end
+  end
+  -- a different recording matches almost nothing: keep the plain line timing
+  if totalWords == 0 or timedWords / totalWords < 0.35 then return nil end
+  return table.concat(out, "\n")
+end
+
 -- Conservative accept for third-party matches: the normalized title must be
 -- equal, the duration within 5 s, and the artist matching or contained. A remix
 -- with a different parenthetical suffix is a different recording and is
@@ -693,7 +804,8 @@ end
 -- Online providers in the order the user wants them tried. Unknown or repeated
 -- ids are dropped; ids the user left out keep their default place at the end,
 -- so a partial list never loses a provider.
-lib.SOURCE_ORDER_DEFAULT = { "lrcmux", "lrclib", "netease" }
+-- [alex] lrclib first: its text is the one Spotify shows; lrcmux only lends word times (mergeWordTimes)
+lib.SOURCE_ORDER_DEFAULT = { "lrclib", "netease", "lrcmux" }
 
 function lib.sourceOrder(cfg)
   local known = {}
@@ -1171,7 +1283,9 @@ function lib.pickWidgetBox(cfg, preferredOutput, probe)
         end
         if score > bestScore then
           bestScore = score
-          local pad = tonumber(settings.background_padding) or 0
+          -- [alex] Отступ хоста = background_padding (по умолчанию 10), а без фона его нет вовсе
+          local pad = tonumber(settings.background_padding) or 10
+          if settings.background == false then pad = 0 end
           if pad < 0 then pad = 0 end
           best = { w = bw, h = bh, pad = pad, output = w.output,
             radius = tonumber(settings.background_radius) or 0 }

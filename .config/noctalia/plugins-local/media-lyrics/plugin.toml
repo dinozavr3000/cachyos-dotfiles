@@ -76,7 +76,7 @@ key = "source_order"
 type = "string"
 label_key = "settings.source_order.label"
 description_key = "settings.source_order.description"
-default = "lrcmux, lrclib, netease"
+default = "lrclib, netease, lrcmux"
 
 # Pause marker: during long instrumental gaps the lyric line is replaced by a
 # marker (lyrics_lib.activeOrPause). pause_gap_ms selects what counts as a long

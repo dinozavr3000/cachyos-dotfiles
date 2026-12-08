@@ -5,22 +5,23 @@ colorize_icons = true
 enable_overdrive = true
 
 [bar.default]
-background_opacity = 0.3999999910593033
-capsule = false
-center = [ "clock" ]
-compositor_blur = true
+background_opacity = 0.0
+capsule = true
+capsule_fill = "surface"
+capsule_opacity = 0.45
+capsule_radius = 10.0
+capsule_thickness = 1.0
+center = [ "audio-vis", "clock", "media" ]
+compositor_blur = false
 concave_edge_corners = false
-end = [ "tray", "volume", "keyboard_layout" ]
-margin_edge = 6
-margin_ends = 6
-radius = 8
-radius_bottom_left = 8
-radius_bottom_right = 8
-radius_top_left = 8
-radius_top_right = 8
+end = [ "tray", "volume", "keyboard_layout", "notifications" ]
+margin_edge = 5
+margin_ends = 5
+padding = 0
 shadow = false
-start = [ "workspaces" ]
-thickness = 29
+start = [ "launcher", "workspaces", "alex/active-app:widget", "ram" ]
+thickness = 30
+widget_spacing = 5
 
 [control_center]
 hidden_tabs = [ "monitor", "power", "bluetooth" ]
@@ -82,10 +83,10 @@ widget_order = [ "desktop-widget-0000000000000004", "desktop-widget-000000000000
         show_when_idle = false
 
     [desktop_widgets.widget.desktop-widget-0000000000000004]
-    box_height = 528.0
+    box_height = 466.0
     box_width = 544.0
     cx = 2192.0
-    cy = 528.0
+    cy = 497.0
     output = "DP-2"
     placement_height = 1440.0
     placement_width = 2560.0
@@ -187,7 +188,14 @@ scale = 1.0
     keyboard_layout = true
 
 [plugins]
-enabled = [ "0rgl/ask-claude", "alex/media-lyrics", "alex/wallpaper-strip", "alex/stacked-clock", "noctalia/screen_recorder" ]
+enabled = [
+    "0rgl/ask-claude",
+    "alex/media-lyrics",
+    "alex/wallpaper-strip",
+    "alex/stacked-clock",
+    "noctalia/screen_recorder",
+    "alex/active-app"
+]
 
     [[plugins.source]]
     enabled = true
@@ -279,13 +287,44 @@ directory = "/home/alex/Pictures/Wallpapers"
 [widget.active_window]
 colorize_icons = true
 
+[widget.audio-vis]
+bands = 12
+centered = true
+color_1 = "primary"
+color_2 = "secondary"
+show_when_idle = false
+type = "audio_visualizer"
+width = 56
+
 [widget.clock]
+anchor = true
 font_scale = 1.25
 format = "{:%H:%M}"
 type = "clock"
 
 [widget.keyboard_layout]
 hide_when_single_layout = false
+
+[widget.launcher]
+custom_image = "~/.config/noctalia/icons/chicken-leg.png"
+custom_image_colorize = false
+scale = 1.3125
+
+[widget.media]
+artist_first = true
+hide_album_art = true
+hide_when_idle = true
+hide_when_no_media = true
+max_length = 260
+title_scroll = "always"
+
+[widget.notifications]
+hide_when_no_unread = false
+
+[widget.ram]
+stat = "ram_pct"
+type = "sysmon"
+visualization = "none"
 
 [widget.taskbar]
 colorize_icons = true
@@ -295,3 +334,4 @@ colorize_icons = true
 
 [widget.workspaces]
 colorize_icons = true
+hide_when_empty = true

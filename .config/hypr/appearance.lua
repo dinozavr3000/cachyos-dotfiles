@@ -3,7 +3,9 @@
 hl.config({
     general = {
         gaps_in = 2,
-        gaps_out = 3,
+        -- Везде видно 5 px: сверху 5 от бара (бар сам отступает 5 от края экрана, margin_edge в
+        -- Noctalia), снизу 5, по бокам 3 + gaps_in 2 от раскладки scrolling
+        gaps_out = { top = 5, right = 3, bottom = 5, left = 3 },
         border_size = 1,
         layout = "scrolling",   -- лента колонок на всех рабочих столах
     },

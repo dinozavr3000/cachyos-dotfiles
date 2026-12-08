@@ -285,7 +285,15 @@ end
 -- painted at the tree origin landed 13 px right and 10 px down from the tile's
 -- top-left corner. The background image is shifted by exactly that, so it runs
 -- edge to edge under the host's own padding.
+-- [alex] Замер выше сделан при background_padding = 10 (по умолчанию): хост отступает от края плитки
+-- ровно на background_padding (desktop_widget.cpp: pad = round(background_padding * scale)), а лишние
+-- 3 px по X — это центрирование дерева, которое само было на 6 px уже из-за неверного отступа.
+-- Отступ берётся из настроек экземпляра (box.pad); константы остались запасным вариантом.
 local HOST_INSET_X, HOST_INSET_Y = 13, 10
+local function hostInsets(box)
+  if box and box.pad then return box.pad, box.pad end
+  return HOST_INSET_X, HOST_INSET_Y
+end
 
 local boxCache, boxAt = nil, 0
 -- Keys THIS plugin declares. The host's per-instance settings table also holds
@@ -332,7 +340,9 @@ renderImpl = function()
   if type(lyricFont) ~= "string" or lyricFont == "" then lyricFont = nil end
   local btnSize = (K >= 1.3) and "lg" or ((K >= 1.1) and "md" or "sm")
   local wordSweep = cfgBool("word_sweep", true)  -- off = whole-line highlight
-  local rowH = fontSz + 4                   -- measured: font_size + 4 px a line
+  -- measured: font_size + 4 px a line (12/14 px, шрифт оболочки). [alex] Для крупного шрифта и Inter
+  -- строка выше (межстрочный ~1.21 em): при 36 px это 44, а не 40, и окно слотов переполнялось
+  local rowH = math.max(fontSz + 4, math.ceil(fontSz * 7 / 6))   -- замер: 36 px -> строка 42 (шаг 45 с gap 3)
   -- The host card (background + background_padding, edited in the widget editor)
   -- wraps OUTSIDE the content, so the text width is exactly the width setting.
   local textW = width
@@ -345,8 +355,9 @@ renderImpl = function()
   local bgOn = cfgBool("cover_background", false)
   local boxW, boxH -- the real content box: box minus the host's insets
   if box then
-    boxW = math.max(120, box.w - 2 * HOST_INSET_X)
-    boxH = math.max(80, box.h - 2 * HOST_INSET_Y)
+    local insetX, insetY = hostInsets(box)
+    boxW = math.max(120, box.w - 2 * insetX)
+    boxH = math.max(80, box.h - 2 * insetY)
     -- The box owns the layout in fixed-size mode, but `width` keeps a meaning:
     -- it caps the TEXT column (wrap budget, title/artist widths). The transport
     -- row always spans the content box (a narrower row cut the time label).
@@ -355,7 +366,7 @@ renderImpl = function()
   end
   -- Bottom breather: the transport used to sit exactly on the content box's
   -- last pixel row and lost its bottom edge to the clip.
-  local TRANSPORT_AIR = 8
+  local TRANSPORT_AIR = 2   -- [alex] было 8: снизу под кнопками отступ был заметно больше, чем с других сторон
 
   local live = (type(snap) == "table" and snap.hasPlayer == true)
   local s = live and snap or idleSnapshot()
@@ -445,7 +456,9 @@ renderImpl = function()
     -- Fixed box: show what the `lines` setting asks for (two slots per line, the
     -- worst-case wrap). Filling the whole box with slots is what made the text
     -- tiny and pushed the transport out: the box is a frame, not a mandate.
-    local cap = math.max(1, math.floor((boxH - 104) / (rowH + 3)))
+    -- 104 = шапка (обложка 56) + кнопки (~32) + промежутки; [alex] шапка и кнопки растут с ui_scale
+    -- шапка (обложка S(56)) + кнопки (S(25), lg ≈ 40 px при 160%) + два промежутка по 8 — замер 5.6.0
+    local cap = math.max(1, math.floor((boxH - TRANSPORT_AIR - S(56) - S(25) - 16 + 3) / (rowH + 3)))
     maxSlots = math.min(math.max(1, 2 * wantLines), cap)
   else
     maxSlots = math.max(1, math.floor((midH + 3) / (rowH + 3)))
@@ -616,13 +629,10 @@ renderImpl = function()
   -- Fixed box: the lyric band grows to the free height and the block itself is
   -- centred there with balanced springs (justify is ignored on a stretched
   -- column on this host), so the transport rides the tile's bottom edge.
+  -- [alex] Без распорок flexGrow: хост 5.6.0 раздаёт им место непредсказуемо (то 0, то по 17 px),
+  -- из-за этого высота виджета гуляла. Без них высота постоянная: шапка + слоты + кнопки,
+  -- и плитку можно подогнать под неё так, чтобы отступ снизу был как с других сторон.
   local midKids, midFlex = midNodes, nil
-  if box then
-    midFlex = 1
-    midKids = { ui.spacer({ key = "midTopFlex", flexGrow = 1 }) }
-    for i = 1, #midNodes do midKids[#midKids + 1] = midNodes[i] end
-    midKids[#midKids + 1] = ui.spacer({ key = "midBotFlex", flexGrow = 1 })
-  end
 
   local body = {
     header,
@@ -639,7 +649,15 @@ renderImpl = function()
   if box then
     local art = type(s.artUrl) == "string" and s.artUrl ~= ""
       and noctalia.fileExists(s.artUrl) and s.artUrl or nil
-    if art then
+    -- [alex] Одна раскладка для всех случаев: «картинка размером с плитку + колонка, поднятая на её
+    -- высоту». Простая колонка (ветка else ниже) на 5.6.0 получается вдвое выше плитки, и хост ужимает
+    -- весь виджет в центр — так выглядел трек без обложки или пока она грузится. Нет обложки —
+    -- вместо картинки невидимая заглушка того же размера.
+    if not bgOn then
+      -- [alex] Без фона-обложки картинка под текстом не нужна: простая колонка (распорок больше нет,
+      -- поэтому хост её не ужимает)
+      tree = ui.column({ key = "root", width = boxW, height = boxH - TRANSPORT_AIR, gap = 8, align = "start" }, body)
+    else
       -- Same stack as the panel: image first (painted below), the content
       -- column shifted up over it (paint-only translate, plugin API 52).
       -- The image covers the WHOLE tile (padding included) with the tile's own
@@ -653,8 +671,9 @@ renderImpl = function()
       -- content-box-sized image covers the tile exactly - the tile and the
       -- content box share a centre because the insets are symmetric - with a
       -- 1.5% overshoot so a 1 px inset drift stays covered.
-      local cw = math.max(1, box.w - 2 * HOST_INSET_X)
-      local ch = math.max(1, box.h - 2 * HOST_INSET_Y)
+      local insetX, insetY = hostInsets(box)
+      local cw = math.max(1, box.w - 2 * insetX)
+      local ch = math.max(1, box.h - 2 * insetY)
       -- Two shapes, both derived from the widget's own settings - no tuned
       -- per-instance constants:
       --   clean (default): the cover is drawn at the content box with EXACTLY the
@@ -673,16 +692,22 @@ renderImpl = function()
         sx = (box.w / cw) * 1.03
         sy = (box.h / ch) * 1.03
       end
-      tree = ui.column({ key = "rootwrap", width = box.w, height = box.h, gap = 0 }, {
-        ui.image({ key = "bgart", path = art, width = box.w, height = box.h,
+      local under
+      if art then
+        under = ui.image({ key = "bgart", path = art, width = box.w, height = box.h,
           fit = "cover", radius = imgR, opacity = bgOn and 0.35 or 0,
           scaleX = sx, scaleY = sy,
-          border = dbg and "#00ffff" or nil, borderWidth = dbg and 1 or nil }),
+          border = dbg and "#00ffff" or nil, borderWidth = dbg and 1 or nil })
+      else
+        under = ui.box({ key = "bgart", width = box.w, height = box.h })
+      end
+      tree = ui.column({ key = "rootwrap", width = box.w, height = box.h, gap = 0 }, {
+        under,
         ui.column({ key = "root", width = boxW, height = boxH - TRANSPORT_AIR, gap = 8,
-          align = "start", translateX = 0, translateY = -ch }, body),
+          -- [alex] Картинка рисуется в заявленную высоту box.h (замер 5.6.0: не ужимается до контента),
+          -- поэтому поднимаем колонку ровно на неё — иначе текст съезжал вниз на 2 × background_padding
+          align = "start", translateX = 0, translateY = -box.h }, body),
       })
-    else
-      tree = ui.column({ key = "root", width = boxW, height = boxH - TRANSPORT_AIR, gap = 8, align = "start" }, body)
     end
   else
     tree = ui.column({ key = "root", gap = 8, align = "start", minWidth = width }, body)

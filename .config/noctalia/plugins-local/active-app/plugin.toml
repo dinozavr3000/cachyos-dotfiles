@@ -1,0 +1,29 @@
+# Имя приложения в фокусе (а не заголовок окна, как у встроенного active_window): «Firefox», «Telegram»,
+# «Obsidian». Слушает события Hyprland (activewindow), имя берёт из .desktop-файлов по классу окна.
+id = "alex/active-app"
+name = "Active App"
+version = "1.0.0"
+plugin_api = 54
+author = "alex"
+license = "MIT"
+icon = "app-window"
+description = "Bar widget: icon and name of the focused application (from its .desktop entry)."
+tags = ["bar", "window"]
+
+[[widget]]
+id = "widget"
+entry = "widget.luau"
+
+  # Показывать иконку приложения слева от имени
+  [[widget.setting]]
+  key = "show_icon"
+  label_key = "settings.show_icon"
+  type = "bool"
+  default = true
+
+  # Что показывать, когда нет окна в фокусе (пусто — спрятать виджет)
+  [[widget.setting]]
+  key = "empty_label"
+  label_key = "settings.empty_label"
+  type = "string"
+  default = ""

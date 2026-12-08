@@ -58,6 +58,14 @@ install_path() {
 }
 
 step "Конфиги (бэкап: $BACKUP)"
+# Запущенная Noctalia подхватит новый settings.toml на лету и успеет дописать в него своё
+# (например, стандартную форму входа для текущего монитора) — останавливаем её на время установки
+NOCTALIA_WAS_RUNNING=0
+if pgrep -x noctalia >/dev/null; then
+  NOCTALIA_WAS_RUNNING=1
+  pkill -x noctalia || true
+  sleep 1
+fi
 install_path .config/hypr                       "$HOME/.config/hypr"
 install_path .config/kitty                      "$HOME/.config/kitty"
 install_path .config/fastfetch                  "$HOME/.config/fastfetch"
@@ -78,6 +86,17 @@ if [[ "$HOME" != "$REPO_HOME" ]]; then
   sed -i "s|$REPO_HOME/|$HOME/|g" "$HOME/.local/state/noctalia/settings.toml"
 fi
 chmod +x "$HOME/.config/hypr/scripts/"* "$HOME/.config/fastfetch/eyefetch.py" 2>/dev/null || true
+# Мастер первого запуска Noctalia не нужен: кнопка «Начать» в нём перезаписывает палитру
+touch "$HOME/.local/state/noctalia/.setup-complete"
+# Виджеты, форма входа и обои привязаны к моему монитору (DP-2): переносим их на твой.
+# Если ставишь не из Hyprland — перенос сделает start.lua при первом входе в сессию
+rm -f "$HOME/.local/state/noctalia/.outputs-adapted"
+if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]]; then
+  XDG_STATE_HOME="$HOME/.local/state" python3 "$HOME/.config/hypr/scripts/noctalia-outputs.py" || true
+fi
+if (( NOCTALIA_WAS_RUNNING )); then
+  setsid -f noctalia >/dev/null 2>&1 || true
+fi
 # Статичный кадр глаза — логотип для обычного fastfetch (живой глаз: ff или Super+Ctrl+I)
 python3 "$HOME/.config/fastfetch/eyefetch.py" --static >/dev/null 2>&1 || true
 
