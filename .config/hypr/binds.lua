@@ -6,6 +6,7 @@ hl.bind("SUPER + RETURN",           hl.dsp.exec_cmd(v.terminal))                
 hl.bind("SUPER + CONTROL + RETURN", hl.dsp.exec_cmd(v.fileManager))             -- Thunar
 hl.bind("SUPER + Z",                hl.dsp.exec_cmd("firefox"))                 -- Firefox
 hl.bind("SUPER + P",                hl.dsp.exec_cmd(v.terminal .. " -e btop"))  -- btop
+hl.bind("SUPER + W",                hl.dsp.exec_cmd("whisp"))                   -- Whisp
 
 -- 2. Оболочка Noctalia (noctalia msg ...) --------------------------------------------------------
 hl.bind("SUPER + F1",                  hl.dsp.exec_cmd("pgrep -x noctalia >/dev/null && killall noctalia || noctalia"))  -- Перезапуск / выключение Noctalia

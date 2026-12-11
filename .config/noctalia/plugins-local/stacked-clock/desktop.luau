@@ -1,11 +1,13 @@
 -- Stacked Clock: раз в секунду проверяет время и цвета палитры; когда что-то поменялось,
--- перерисовывает PNG через render.py и показывает его. Файлы чередуются (a/b), чтобы
--- Noctalia не показывала закэшированную старую картинку.
+-- перерисовывает PNG через render.py и показывает его. У каждой отрисовки своё имя файла:
+-- Noctalia кэширует картинку по пути, и с двумя чередующимися именами (a/b) часы через пару
+-- минут застревали на старом времени.
 
 local dir = noctalia.pluginDir() or "."
 local dataDir = noctalia.pluginDataDir() or "/tmp"
 local lastKey = ""
-local flip = false
+local seq = 0
+local shown = nil   -- файл, который сейчас на экране
 -- Уникальный префикс файлов для этого экземпляра: часы на рабочем столе и на локскрине
 -- не должны перезаписывать картинки друг друга
 math.randomseed(math.floor(noctalia.nowMs()))
@@ -52,9 +54,8 @@ function update()
     return
   end
 
-  flip = not flip
-  local out = dataDir .. "/clock-" .. inst .. "-" .. (flip and "a" or "b") .. ".png"
-  local stale = dataDir .. "/clock-" .. inst .. "-" .. (flip and "b" or "a") .. ".png"
+  seq = seq + 1
+  local out = dataDir .. "/clock-" .. inst .. "-" .. tostring(seq) .. ".png"
   busy = true
   noctalia.runAsync({ "python3", dir .. "/render.py", out, hh, mm, day, tostring(height),
     fg, primary, secondary, shadowColor, tostring(shadow) }, function(r)
@@ -75,6 +76,7 @@ function update()
     else
       desktopWidget.render(img)
     end
-    noctalia.removeFile(stale)
+    if shown then noctalia.removeFile(shown) end
+    shown = out
   end, 10000)
 end

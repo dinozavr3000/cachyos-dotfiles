@@ -133,6 +133,22 @@ def main():
     draw(cr)
     surf.write_to_png(out)
     print(W, Ht)
+    cleanup(out)
+
+
+def cleanup(out):
+    # Картинки, брошенные прошлыми запусками Noctalia и перезагрузками плагина. Живые часы
+    # рисуют новый файл каждую минуту, так что всё старше 10 минут уже никто не показывает.
+    import glob
+    import os
+    import time
+    limit = time.time() - 600
+    for f in glob.glob(os.path.join(os.path.dirname(out) or ".", "clock-*.png")):
+        try:
+            if f != out and os.path.getmtime(f) < limit:
+                os.remove(f)
+        except OSError:
+            pass
 
 
 if __name__ == "__main__":

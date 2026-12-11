@@ -16,7 +16,7 @@ compositor_blur = false
 concave_edge_corners = false
 end = [ "tray", "volume", "keyboard_layout", "notifications" ]
 margin_edge = 5
-margin_ends = 5
+margin_ends = "20%"
 padding = 0
 shadow = false
 start = [ "launcher", "workspaces", "alex/active-app:widget", "ram" ]
@@ -192,9 +192,9 @@ enabled = [
     "0rgl/ask-claude",
     "alex/media-lyrics",
     "alex/wallpaper-strip",
-    "alex/stacked-clock",
     "noctalia/screen_recorder",
-    "alex/active-app"
+    "alex/active-app",
+    "alex/stacked-clock"
 ]
 
     [[plugins.source]]
